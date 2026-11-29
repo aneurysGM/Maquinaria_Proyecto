@@ -2,13 +2,17 @@
 {% load static %}
 {% block title %}Solicitudes de alquiler | MaquiRent{% endblock %}
 {% block page_name %}Alquileres{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'alquileres/solicitudes.css' %}">
+{% endblock %}
 {% block content %}
-<div class="container-fluid px-0">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+<div class="container-fluid px-0 alquileres-lista">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 alquileres-cabecera">
         <div>
-            <p class="text-muted small text-uppercase fw-bold mb-1">Alquileres</p>
-            <h1 class="h3 fw-bold mb-0">{% if es_administrador %}Solicitudes recibidas{% else %}Mis alquileres{% endif %}</h1>
-            {% if not es_administrador %}<p class="text-secondary mt-2 mb-0">Todas tus solicitudes y el historial de alquileres.</p>{% endif %}
+            <p class="alquileres-eyebrow mb-1">Operaciones y logística de alquiler</p>
+            <h1 class="alquileres-titulo mb-1">{% if es_administrador %}Contratos de alquiler, salidas y devoluciones{% else %}Mis alquileres{% endif %}</h1>
+            <p class="text-secondary mb-0">{% if es_administrador %}Solicitudes, entregas y retornos de maquinaria en un solo lugar.{% else %}Todas tus solicitudes y el historial de alquileres.{% endif %}</p>
         </div>
         {% if es_cliente %}
         <a class="btn btn-outline-primary" href="{% url 'inventario:maquinaria_lista' %}">
@@ -17,11 +21,22 @@
         {% endif %}
     </div>
     {% if filtros %}
-    <form method="get" id="filtros-solicitudes" data-codigos-url="{% url 'alquileres:solicitud_codigos' %}" class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-body">
+    <form method="get" id="filtros-solicitudes" data-codigos-url="{% url 'alquileres:solicitud_codigos' %}">
+        {% for hidden in filtros.hidden_fields %}{{ hidden }}{% endfor %}
+        {% if estadisticas %}
+        <div class="alquileres-stats" aria-label="Filtrar por etapa">
+            <button type="submit" name="etapa" value="" class="alquileres-stat {% if not filtros.etapa.value %}is-active{% endif %}" {% if not filtros.etapa.value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}><strong>{{ estadisticas.todos }}</strong><span>Todos</span></button>
+            <button type="submit" name="etapa" value="pendientes" class="alquileres-stat {% if filtros.etapa.value == 'pendientes' %}is-active{% endif %}" aria-pressed="{% if filtros.etapa.value == 'pendientes' %}true{% else %}false{% endif %}"><strong>{{ estadisticas.pendientes }}</strong><span>Pendientes</span></button>
+            <button type="submit" name="etapa" value="sin_entregar" class="alquileres-stat {% if filtros.etapa.value == 'sin_entregar' %}is-active{% endif %}" aria-pressed="{% if filtros.etapa.value == 'sin_entregar' %}true{% else %}false{% endif %}"><strong>{{ estadisticas.sin_entregar }}</strong><span>Aprobadas sin entrega</span></button>
+            <button type="submit" name="etapa" value="en_uso" class="alquileres-stat {% if filtros.etapa.value == 'en_uso' %}is-active{% endif %}" aria-pressed="{% if filtros.etapa.value == 'en_uso' %}true{% else %}false{% endif %}"><strong>{{ estadisticas.en_uso }}</strong><span>En uso</span></button>
+            <button type="submit" name="etapa" value="devueltas" class="alquileres-stat {% if filtros.etapa.value == 'devueltas' %}is-active{% endif %}" aria-pressed="{% if filtros.etapa.value == 'devueltas' %}true{% else %}false{% endif %}"><strong>{{ estadisticas.devueltas }}</strong><span>Devueltas</span></button>
+        </div>
+        <p class="alquileres-stats-ayuda">Los totales respetan los demás filtros. Las aprobadas sin entrega pueden estar pendientes de pago o dirección.</p>
+        {% endif %}
+        <div class="card alquileres-filtros mb-4"><div class="card-body">
             <h2 class="h5">Filtrar solicitudes</h2>
             {{ filtros.non_field_errors }}
-            {% for hidden in filtros.hidden_fields %}{{ hidden }}{% endfor %}
+            {% for hidden in filtros.hidden_fields %}{% for error in hidden.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}{% endfor %}
             <div class="row g-3">
                 {% for field in filtros.visible_fields %}
                 <div class="col-md-6 col-xl-3">
@@ -42,22 +57,37 @@
                 <a class="btn btn-outline-secondary" href="{% url 'alquileres:solicitud_lista' %}">Limpiar filtros</a>
             </div>
             <p class="small text-secondary mt-2 mb-0">El período incluye los alquileres que coinciden total o parcialmente con las fechas indicadas.</p>
-        </div>
+        </div></div>
     </form>
     {% endif %}
-    <div class="row g-3">
+    <div class="alquileres-tabla-wrap">
+        <table class="alquileres-tabla">
+            <thead><tr><th scope="col">Solicitud</th><th scope="col">Cliente</th><th scope="col">Maquinaria / serie</th><th scope="col">Período alquiler</th><th scope="col">Depósito de garantía</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
         {% for solicitud in solicitudes %}
-        <div class="col-12">
-            <article class="card border-0 shadow-sm rounded-4">
-                <div class="card-body p-4">
+        <tr>
+            <td><strong>#{{ solicitud.pk }}</strong></td>
+            <td>{{ solicitud.cliente.get_full_name|default:solicitud.cliente.email }}</td>
+            <td><strong>{{ solicitud.unidad.maquinaria.nombre }}</strong><small>Código {{ solicitud.unidad.maquinaria.codigo }} · Serie {{ solicitud.unidad.numero_serie }}</small></td>
+            <td>{{ solicitud.fecha_inicio|date:"d/m/Y" }} - {{ solicitud.fecha_fin|date:"d/m/Y" }}<small>{{ solicitud.get_plan_display }} · {{ solicitud.cantidad }} período(s)</small></td>
+            <td>{% if solicitud.presupuesto %}RD${{ solicitud.presupuesto.deposito_garantia|entero_con_comas }}{% else %}No disponible{% endif %}</td>
+            <td>{% include 'alquileres/estado_cliente.html' %}</td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'alquileres:solicitud_detalle' solicitud.pk %}">Ver detalle</a></td>
+        </tr>
+        <tr class="alquileres-gestion"><td colspan="7">
+            <details>
+                <summary>Información y acciones de la solicitud #{{ solicitud.pk }}</summary>
+                <div class="alquileres-gestion-contenido">
                     {% include 'alquileres/solicitud_resumen.html' %}
                     {% include 'alquileres/solicitud_acciones.html' %}
                 </div>
-            </article>
-        </div>
+            </details>
+        </td></tr>
         {% empty %}
-        <div class="col-12"><p class="alert alert-light border" role="status">No hay solicitudes de alquiler que mostrar.{% if filtros.errors %} Revisa los filtros indicados.{% endif %}</p></div>
+        <tr><td colspan="7" class="alquileres-vacio" role="status">No hay solicitudes de alquiler que mostrar.{% if filtros.errors %} Revisa los filtros indicados.{% endif %}</td></tr>
         {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}
