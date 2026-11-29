@@ -116,6 +116,15 @@ class SolicitudAplazarForm(forms.Form):
 
 class SolicitudFiltroForm(forms.Form):
     codigo_exacto = forms.CharField(required=False, max_length=20, widget=forms.HiddenInput())
+    etapa = forms.ChoiceField(
+        required=False,
+        choices=[
+            ('', 'Todas'), ('pendientes', 'Pendientes'),
+            ('sin_entregar', 'Aprobadas sin entrega'), ('en_uso', 'En uso'),
+            ('devueltas', 'Devueltas'),
+        ],
+        widget=forms.HiddenInput(),
+    )
     q = forms.CharField(
         label='Buscar', required=False, max_length=200,
         widget=forms.TextInput(attrs={

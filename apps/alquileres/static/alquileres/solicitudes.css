@@ -1,0 +1,45 @@
+.alquileres-eyebrow {
+    color: var(--mr-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.alquileres-titulo {
+    font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+}
+
+.alquileres-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .65rem;
+}
+
+.alquileres-stat {
+    background: #fff;
+    border: 1px solid var(--mr-line);
+    border-left: 6px solid var(--mr-yellow);
+    border-radius: .6rem;
+    color: var(--mr-black);
+    padding: .8rem 1rem;
+    text-align: left;
+}
+
+.alquileres-stat:hover { border-color: var(--mr-black); }
+.alquileres-stat.is-active { background: var(--mr-yellow); border-color: var(--mr-black); }
+.alquileres-stat strong { display: block; font-family: 'Barlow Semi Condensed', sans-serif; font-size: 1.9rem; line-height: 1; }
+.alquileres-stat span { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; margin-top: .3rem; text-transform: uppercase; }
+.alquileres-stats-ayuda { color: var(--mr-muted); font-size: .8rem; margin: .5rem 0 1rem; }
+.alquileres-filtros, .alquileres-tabla-wrap { background: #fff; border: 1px solid var(--mr-line); border-radius: .7rem; }
+.alquileres-tabla-wrap { overflow-x: auto; }
+.alquileres-tabla { border-collapse: collapse; min-width: 1000px; width: 100%; }
+.alquileres-tabla th { background: var(--mr-black); color: var(--mr-yellow); font-size: .7rem; letter-spacing: .08em; padding: .9rem; text-align: left; text-transform: uppercase; }
+.alquileres-tabla td { border-top: 1px solid var(--mr-line); padding: .9rem; vertical-align: middle; }
+.alquileres-tabla td small { color: var(--mr-muted); display: block; margin-top: .25rem; }
+.alquileres-tabla .alquileres-gestion td { background: #f7f6f1; border-top: 0; padding: .5rem .9rem; }
+.alquileres-gestion summary { cursor: pointer; font-weight: 700; }
+.alquileres-gestion-contenido { background: #fff; border: 1px solid var(--mr-line); border-radius: .6rem; margin: .75rem 0; padding: 1rem; }
+.alquileres-tabla .alquileres-vacio { color: var(--mr-muted); padding: 2.5rem; text-align: center; }

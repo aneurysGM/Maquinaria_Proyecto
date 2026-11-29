@@ -11,6 +11,15 @@ alquileres** incluye también rechazadas, vencidas y devueltas. Listado, detalle
 presupuesto consultan exclusivamente los datos del cliente autenticado; el
 Administrador mantiene acceso global.
 
+El listado presenta una tabla con datos reales y una sección desplegable de
+información y acciones por solicitud. El administrador puede filtrar por etapa:
+pendientes, aprobadas sin entrega, en uso o devueltas. Los contadores respetan
+la búsqueda, el estado y las fechas seleccionados; «aprobadas sin entrega»
+incluye solicitudes que todavía esperan el pago o la dirección. El importe del
+depósito mostrado es el del presupuesto, no una confirmación de pago o reembolso.
+Los enlaces y formularios existentes siguen aplicando los permisos y condiciones
+de cada operación.
+
 Las etiquetas se derivan del estado administrativo, el plazo de cinco días desde
 la aprobación, los pagos por concepto, la salida y el retorno: Pendiente de
 aprobación, Requiere respuesta, Aplazada, Pendiente de pago, Pendiente de entrega,

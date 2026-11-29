@@ -192,6 +192,61 @@ class AccionesClienteSolicitudTests(TestCase):
         valores.update(campos)
         return SolicitudAlquiler.objects.create(**valores)
 
+    def test_lista_administrador_filtra_etapas_y_conserva_los_demas_filtros(self):
+        pendiente = self.crear_solicitud()
+        aprobada = self.crear_solicitud(estado='Aprobada')
+        en_uso = self.crear_solicitud(
+            estado='Aprobada', fecha_salida=timezone.now(), entregado_por=self.administrador,
+        )
+        devuelta = self.crear_solicitud(
+            estado='Aprobada', fecha_salida=timezone.now() - timedelta(days=1),
+            entregado_por=self.administrador, fecha_retorno=timezone.now(),
+            recibido_por=self.administrador,
+        )
+        self.client.force_login(self.administrador)
+        url = reverse('alquileres:solicitud_lista')
+        for etapa, esperada in (
+            ('pendientes', pendiente), ('sin_entregar', aprobada),
+            ('en_uso', en_uso), ('devueltas', devuelta),
+        ):
+            with self.subTest(etapa=etapa):
+                respuesta = self.client.get(url, {'etapa': etapa, 'q': 'SOL-01'})
+                self.assertEqual(list(respuesta.context['solicitudes']), [esperada])
+                self.assertEqual(respuesta.context['estadisticas'], {
+                    'todos': 4, 'pendientes': 1, 'sin_entregar': 1,
+                    'en_uso': 1, 'devueltas': 1,
+                })
+                self.assertContains(respuesta, 'value="%s"' % etapa)
+        respuesta = self.client.get(url, {'etapa': ['', 'en_uso'], 'q': 'SOL-01'})
+        self.assertEqual(list(respuesta.context['solicitudes']), [en_uso])
+        respuesta = self.client.get(url, {'etapa': 'en_uso', 'estado': 'Pendiente'})
+        self.assertEqual(list(respuesta.context['solicitudes']), [])
+        self.assertEqual(respuesta.context['estadisticas']['todos'], 1)
+        sugerencias = self.client.get(reverse('alquileres:solicitud_codigos'), {
+            'etapa': 'devueltas', 'q': 'SOL',
+        })
+        self.assertEqual(sugerencias.json()['codigos'], ['SOL-01'])
+        respuesta = self.client.get(url, {'etapa': 'desconocida'})
+        self.assertEqual(list(respuesta.context['solicitudes']), [])
+        self.assertTrue(respuesta.context['filtros'].errors)
+
+    def test_lista_muestra_datos_y_acciones_reales_segun_el_rol(self):
+        solicitud = self.crear_solicitud()
+        presupuesto = PresupuestoAlquiler.objects.create(
+            solicitud=solicitud, tarifa_periodo=100, importe_renta=100,
+            deposito_garantia=250,
+        )
+        url = reverse('alquileres:solicitud_lista')
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, 'RD$250')
+        self.assertContains(respuesta, reverse('ventas:presupuesto_detalle', args=[presupuesto.pk]))
+        self.assertContains(respuesta, 'Cancelar solicitud')
+        self.assertNotContains(respuesta, 'Aprobar</button>', html=False)
+        self.client.force_login(self.administrador)
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, reverse('alquileres:solicitud_resolver', args=[solicitud.pk]))
+        self.assertContains(respuesta, 'Rechazar solicitud')
+
     def responder(self, solicitud, **datos):
         return self.client.post(
             reverse(
@@ -199,6 +254,37 @@ class AccionesClienteSolicitudTests(TestCase):
                 args=[solicitud.pk],
             ),
             datos,
+        )
+
+    def test_correo_de_confirmacion_usa_el_correo_de_cada_cliente(self):
+        segundo_cliente = UsuarioPersonalizado.objects.create_user(
+            email='segunda-cliente-solicitud@example.com',
+            password='test-password',
+            rol=RolUsuario.CLIENTE,
+        )
+        inicio = (timezone.localdate() + timedelta(days=20)).isoformat()
+        url = reverse('alquileres:solicitud_registrar', args=[self.unidad.pk])
+
+        for cliente in (self.cliente, segundo_cliente):
+            with self.subTest(cliente=cliente.email):
+                self.client.force_login(cliente)
+                with self.captureOnCommitCallbacks(execute=True):
+                    respuesta = self.client.post(url, {
+                        'fecha_inicio': inicio,
+                        'plan': 'diario',
+                        'cantidad': '1',
+                        'comentario': f'Solicitud de {cliente.email}',
+                    })
+                solicitud = SolicitudAlquiler.objects.filter(cliente=cliente).latest('pk')
+                self.assertRedirects(
+                    respuesta,
+                    reverse('ventas:presupuesto_detalle', args=[solicitud.presupuesto.pk]),
+                )
+
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(
+            [mensaje.to for mensaje in mail.outbox],
+            [[self.cliente.email], [segundo_cliente.email]],
         )
 
     def test_cliente_elige_fecha_y_se_conserva_duracion_para_revision(self):

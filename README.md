@@ -28,6 +28,31 @@ su propósito. Los cambios pequeños que no alteren comportamiento ni estructura
 no necesitan una entrada individual. Si el detalle requiere más espacio, se
 puede documentar en una guía específica y enlazarla desde aquí.
 
+### Recuperación de contraseña por correo
+
+Las cuentas activas de Administrador, Cliente, Técnico y Tercero pueden solicitar
+un código de seis dígitos en «Olvidé mi contraseña». El código vence en 15 minutos
+y solo se puede usar una vez. Si se solicita nuevamente antes de un minuto, se
+mantiene el código anterior; revisa también la carpeta de spam.
+
+Para enviar correos reales, copia `.env.example` a `.env` en la raíz y configura
+`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL` con la cuenta
+remitente. Para Gmail, activa la verificación en dos pasos y crea una contraseña
+de aplicación de Google; usa esa contraseña en `EMAIL_HOST_PASSWORD`, no la
+contraseña normal. No compartas ni subas `.env` al repositorio. Reinicia Django
+después de cambiarlo y ejecuta:
+
+```powershell
+python manage.py migrate
+python manage.py probar_correo destinatario@ejemplo.com
+```
+
+El segundo comando envía un correo real y muestra los errores de SMTP en el
+registro. La aceptación por SMTP no garantiza que llegue a la bandeja de entrada.
+Sin credenciales SMTP configuradas, la recuperación informa que el servicio no
+está disponible. Si hubo una contraseña real en el código, debe revocarse y
+reemplazarse por una contraseña de aplicación nueva.
+
 ### Dirección de entrega del Cliente — 21 de noviembre de 2026
 
 Después del pago inicial confirmado, Mis alquileres solicita una dirección de
