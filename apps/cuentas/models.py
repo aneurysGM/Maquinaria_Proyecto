@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 class RolUsuario(models.TextChoices):
     ADMINISTRADOR = 'Administrador', 'Administrador'
@@ -216,6 +217,38 @@ class SolicitudCambioCorreo(models.Model):
     class Meta:
         db_table = 'SolicitudCambioCorreo'
         verbose_name = 'solicitud de cambio de correo'
+
+
+class CodigoRecuperacion(models.Model):
+    VIDA_MINUTOS = 15
+    MAXIMO_INTENTOS = 5
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='codigos_recuperacion',
+    )
+    codigo_hash = models.CharField(max_length=128)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    expira_en = models.DateTimeField()
+    usado_en = models.DateTimeField(null=True, blank=True)
+    verificado_en = models.DateTimeField(null=True, blank=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = 'CodigoRecuperacion'
+        ordering = ('-creado_en', '-pk')
+        verbose_name = 'código de recuperación'
+        verbose_name_plural = 'códigos de recuperación'
+
+    @property
+    def vigente(self):
+        ahora = timezone.now()
+        return (
+            self.usado_en is None
+            and self.intentos < self.MAXIMO_INTENTOS
+            and self.expira_en > ahora
+        )
 
 
 def puede_editar_su_perfil(usuario):

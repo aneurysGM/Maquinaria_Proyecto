@@ -1,0 +1,20 @@
+{% extends 'cuentas/recuperacion_base.html' %}
+
+{% block title %}Verificar código{% endblock %}
+{% block content %}
+<h1 class="h2 mb-2">Verifica tu correo</h1>
+<p class="text-secondary">Ingresa el código de seis números que recibiste. Tiene una duración de 15 minutos.</p>
+<form method="post" novalidate data-autosave-ignore>
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ form.codigo.id_for_label }}">{{ form.codigo.label }}</label>
+        {{ form.codigo }}
+        {% for error in form.codigo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+    <div class="d-grid">
+        <button class="btn btn-primary" type="submit">Verificar código</button>
+    </div>
+</form>
+<div class="text-center mt-4"><a class="text-dark fw-semibold" href="{% url 'cuentas:recuperar_contrasena' %}">Solicitar otro código</a></div>
+{% endblock %}

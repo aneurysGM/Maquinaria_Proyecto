@@ -201,6 +201,37 @@ class AccionesClienteSolicitudTests(TestCase):
             datos,
         )
 
+    def test_correo_de_confirmacion_usa_el_correo_de_cada_cliente(self):
+        segundo_cliente = UsuarioPersonalizado.objects.create_user(
+            email='segunda-cliente-solicitud@example.com',
+            password='test-password',
+            rol=RolUsuario.CLIENTE,
+        )
+        inicio = (timezone.localdate() + timedelta(days=20)).isoformat()
+        url = reverse('alquileres:solicitud_registrar', args=[self.unidad.pk])
+
+        for cliente in (self.cliente, segundo_cliente):
+            with self.subTest(cliente=cliente.email):
+                self.client.force_login(cliente)
+                with self.captureOnCommitCallbacks(execute=True):
+                    respuesta = self.client.post(url, {
+                        'fecha_inicio': inicio,
+                        'plan': 'diario',
+                        'cantidad': '1',
+                        'comentario': f'Solicitud de {cliente.email}',
+                    })
+                solicitud = SolicitudAlquiler.objects.filter(cliente=cliente).latest('pk')
+                self.assertRedirects(
+                    respuesta,
+                    reverse('ventas:presupuesto_detalle', args=[solicitud.presupuesto.pk]),
+                )
+
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(
+            [mensaje.to for mensaje in mail.outbox],
+            [[self.cliente.email], [segundo_cliente.email]],
+        )
+
     def test_cliente_elige_fecha_y_se_conserva_duracion_para_revision(self):
         solicitud = self.crear_solicitud(
             estado='Aprobada',

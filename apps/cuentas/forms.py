@@ -1,6 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm, UserCreationForm
 
 from .models import UsuarioPersonalizado
 
@@ -14,6 +13,48 @@ class CorreoAuthenticationForm(AuthenticationForm):
             'placeholder': 'nombre@correo.com',
         }),
     )
+
+
+class RecuperarContrasenaForm(forms.Form):
+    email = forms.EmailField(
+        label='Correo electrónico registrado',
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'autocomplete': 'email',
+            'placeholder': 'nombre@correo.com',
+            'autofocus': True,
+        }),
+    )
+
+
+class VerificarCodigoRecuperacionForm(forms.Form):
+    codigo = forms.CharField(
+        label='Código de verificación',
+        min_length=6,
+        max_length=6,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control text-center fs-4',
+            'autocomplete': 'one-time-code',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{6}',
+            'maxlength': '6',
+            'autofocus': True,
+        }),
+    )
+
+    def clean_codigo(self):
+        codigo = self.cleaned_data['codigo'].strip()
+        if not codigo.isascii() or not codigo.isdigit():
+            raise forms.ValidationError('El código debe contener seis números.')
+        return codigo
+
+
+class NuevaContrasenaRecuperacionForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+            field.widget.attrs['autocomplete'] = 'new-password'
 
 
 class RegistroClienteForm(UserCreationForm):

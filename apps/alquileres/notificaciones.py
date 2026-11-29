@@ -1,12 +1,10 @@
-import logging
-import smtplib
-
-from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import send_mail
 
+from apps.cuentas.correos import enviar_correo
 
+
+import logging
 logger = logging.getLogger(__name__)
 
 
@@ -20,30 +18,15 @@ def _enviar_correo(request, destinatario, asunto, contenido):
             )
         return
 
-    try:
-        enviados = send_mail(
-            asunto,
-            contenido,
-            settings.DEFAULT_FROM_EMAIL,
-            [destinatario],
-            fail_silently=False,
-        )
-    except (ImproperlyConfigured, OSError, smtplib.SMTPException):
-        logger.exception('No se pudo enviar un aviso de alquiler a %s.', destinatario)
+    if not enviar_correo(destinatario, asunto, contenido, sender=send_mail):
+        logger.error('No se pudo enviar un aviso de alquiler a %s.', destinatario)
         if request is not None:
             messages.error(
                 request,
                 f'El aviso quedó guardado en Mis alquileres, pero no se pudo enviar el correo a {destinatario}.',
             )
-        return
-
-    if enviados != 1:
-        logger.error('El backend de correo no aceptó el aviso para %s.', destinatario)
-        if request is not None:
-            messages.error(
-                request,
-                f'El aviso quedó guardado en Mis alquileres, pero el correo a {destinatario} no fue aceptado.',
-            )
+        return False
+    return True
 
 
 def notificar_indisponibilidad(solicitud, motivo, *, request=None):
@@ -62,6 +45,21 @@ def notificar_indisponibilidad(solicitud, motivo, *, request=None):
         'Saludos cordiales,\nEquipo de alquileres'
     )
     _enviar_correo(request, cliente.email, asunto, contenido)
+
+
+def notificar_solicitud_recibida(solicitud, *, request=None):
+    cliente = solicitud.cliente
+    nombre = cliente.get_full_name().strip() or cliente.email
+    asunto = f'Solicitud de alquiler recibida #{solicitud.pk}'
+    contenido = (
+        f'Hola {nombre},\n\n'
+        f'Recibimos tu solicitud para {solicitud.unidad.maquinaria.nombre} '
+        f'del {solicitud.fecha_inicio:%d/%m/%Y} al {solicitud.fecha_fin:%d/%m/%Y}.\n'
+        'Un administrador revisará la disponibilidad y el estado de la solicitud. '
+        'Puedes consultar el seguimiento desde Mis alquileres.\n\n'
+        'Saludos cordiales,\nEquipo de alquileres'
+    )
+    return _enviar_correo(request, cliente.email, asunto, contenido)
 
 
 def notificar_reprogramacion(solicitud, *, request=None):
@@ -108,3 +106,22 @@ def notificar_cancelacion_mantenimiento(solicitud, *, request=None):
         'esté disponible.\n\nSaludos cordiales,\nEquipo de alquileres'
     )
     _enviar_correo(request, cliente.email, asunto, contenido)
+
+
+def notificar_atraso_devolucion(solicitud, *, request=None):
+    cliente = solicitud.cliente
+    nombre = cliente.get_full_name().strip() or cliente.email
+    dias = solicitud.dias_atraso_actual
+    monto_mora = 0
+    presupuesto = getattr(solicitud, 'presupuesto', None)
+    if presupuesto is not None:
+        monto_mora = presupuesto.calcular_mora(dias)
+    asunto = f'Recordatorio de devolución de maquinaria #{solicitud.pk}'
+    contenido = (
+        f'Hola {nombre},\n\n'
+        f'La devolución de {solicitud.unidad.maquinaria.nombre} presenta {dias} día(s) de atraso. '
+        'Comunícate con nosotros y devuelve la unidad cuanto antes.\n'
+        f'Mora estimada hasta hoy: RD${monto_mora}.\n\n'
+        'Saludos cordiales,\nEquipo de alquileres'
+    )
+    return _enviar_correo(request, cliente.email, asunto, contenido)

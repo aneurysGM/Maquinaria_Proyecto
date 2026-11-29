@@ -1,9 +1,20 @@
+import logging
+import secrets
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import redirect
+from django.db import transaction
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views import View
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView,TemplateView
 from apps.alquileres.models import SolicitudAlquiler
 from apps.alquileres.reservas import reservas_confirmadas
@@ -11,8 +22,17 @@ from apps.cierre_mensual.consultas import ingresos_periodo_actual
 from apps.inventario.models import Unidad
 from apps.mantenimiento.consultas import mantenimientos_abiertos
 from apps.ventas.consultas import presupuestos_con_pago_vencido
-from .forms import CorreoAuthenticationForm, RegistroClienteForm
-from .models import UsuarioPersonalizado
+from .correos import configuracion_correo_disponible, enviar_correo
+from .forms import (
+    CorreoAuthenticationForm,
+    NuevaContrasenaRecuperacionForm,
+    RecuperarContrasenaForm,
+    RegistroClienteForm,
+    VerificarCodigoRecuperacionForm,
+)
+from .models import CodigoRecuperacion, UsuarioPersonalizado
+
+logger = logging.getLogger(__name__)
 
 class IniciarSesionView(LoginView):
     """
@@ -43,6 +63,206 @@ class RegistrarClienteView(CreateView):
         # Evaluamos si la tabla de usuarios está completamente vacía
         context['es_primer_usuario'] = not UsuarioPersonalizado.objects.exists()
         return context
+
+
+RESET_ID_SESSION_KEY = 'recuperacion_contrasena_id'
+RESET_VERIFICADO_SESSION_KEY = 'recuperacion_contrasena_verificado'
+
+
+@method_decorator(never_cache, name='dispatch')
+class SolicitarRecuperacionView(View):
+    template_name = 'cuentas/recuperar_contrasena.html'
+
+    def get(self, request):
+        if request.user.is_authenticated:
+            return redirect('cuentas:dashboard')
+        return render(request, self.template_name, {'form': RecuperarContrasenaForm()})
+
+    @method_decorator(sensitive_post_parameters('email'))
+    def post(self, request):
+        form = RecuperarContrasenaForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {'form': form})
+
+        if not configuracion_correo_disponible():
+            logger.error('La recuperación de contraseña no está disponible: falta configurar el correo.')
+            request.session.pop(RESET_ID_SESSION_KEY, None)
+            request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
+            form.add_error(
+                None,
+                'El servicio de correo no está configurado. Contacta al administrador.',
+            )
+            return render(request, self.template_name, {'form': form}, status=503)
+
+        correo = form.cleaned_data['email'].lower()
+        usuario = UsuarioPersonalizado.objects.filter(
+            email__iexact=correo,
+            is_active=True,
+        ).first()
+        recuperacion = None
+        codigo = None
+        ahora = timezone.now()
+
+        if usuario is not None:
+            recuperacion = CodigoRecuperacion.objects.filter(
+                usuario=usuario,
+                usado_en__isnull=True,
+                intentos__lt=CodigoRecuperacion.MAXIMO_INTENTOS,
+                creado_en__gt=ahora - timedelta(minutes=1),
+            ).first()
+            if recuperacion is None:
+                codigo = f'{secrets.randbelow(1_000_000):06d}'
+                with transaction.atomic():
+                    CodigoRecuperacion.objects.filter(
+                        usuario=usuario,
+                        usado_en__isnull=True,
+                    ).update(usado_en=ahora)
+                    recuperacion = CodigoRecuperacion.objects.create(
+                        usuario=usuario,
+                        codigo_hash=make_password(codigo),
+                        expira_en=ahora + timedelta(
+                            minutes=CodigoRecuperacion.VIDA_MINUTOS,
+                        ),
+                    )
+
+        if codigo is not None and recuperacion is not None:
+            nombre = usuario.get_full_name().strip() or usuario.email
+            enviado = enviar_correo(
+                usuario.email,
+                'Código para recuperar tu contraseña en MaquiRent',
+                (
+                    f'Hola {nombre},\n\n'
+                    f'Tu código de verificación es: {codigo}\n\n'
+                    f'Este código vence en {CodigoRecuperacion.VIDA_MINUTOS} minutos '
+                    'y solo puede usarse una vez. Si no solicitaste este cambio, '
+                    'ignora este mensaje.\n\n'
+                    'Equipo MaquiRent'
+                ),
+            )
+            if not enviado:
+                CodigoRecuperacion.objects.filter(pk=recuperacion.pk).update(
+                    usado_en=timezone.now(),
+                )
+                recuperacion = None
+
+        request.session[RESET_ID_SESSION_KEY] = (
+            recuperacion.pk if recuperacion is not None else 0
+        )
+        request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
+        messages.info(
+            request,
+            'Si el correo está registrado, se intentará enviar un código válido por 15 minutos. '
+            'Si no recibes el código, revisa spam, espera un minuto antes de solicitar otro '
+            'y contacta al administrador si el problema continúa.',
+        )
+        return redirect('cuentas:verificar_recuperacion')
+
+
+@method_decorator(never_cache, name='dispatch')
+class VerificarRecuperacionView(View):
+    template_name = 'cuentas/verificar_recuperacion.html'
+
+    def obtener_recuperacion(self, request):
+        recuperacion_id = request.session.get(RESET_ID_SESSION_KEY)
+        if recuperacion_id is None:
+            return None
+        return CodigoRecuperacion.objects.select_related('usuario').filter(
+            pk=recuperacion_id,
+            usuario__is_active=True,
+        ).first()
+
+    def get(self, request):
+        if request.session.get(RESET_ID_SESSION_KEY) is None:
+            return redirect('cuentas:recuperar_contrasena')
+        return render(request, self.template_name, {
+            'form': VerificarCodigoRecuperacionForm(),
+        })
+
+    @method_decorator(sensitive_post_parameters('codigo'))
+    def post(self, request):
+        form = VerificarCodigoRecuperacionForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {'form': form})
+
+        recuperacion_id = request.session.get(RESET_ID_SESSION_KEY)
+        with transaction.atomic():
+            recuperacion = CodigoRecuperacion.objects.select_for_update().filter(
+                pk=recuperacion_id,
+                usuario__is_active=True,
+            ).select_related('usuario').first()
+            if recuperacion is None or not recuperacion.vigente:
+                request.session.pop(RESET_ID_SESSION_KEY, None)
+                form.add_error(
+                    'codigo',
+                    'El código expiró o ya no es válido. Solicita uno nuevo.',
+                )
+            elif check_password(form.cleaned_data['codigo'], recuperacion.codigo_hash):
+                recuperacion.verificado_en = timezone.now()
+                recuperacion.save(update_fields=['verificado_en'])
+                request.session[RESET_VERIFICADO_SESSION_KEY] = recuperacion.pk
+                return redirect('cuentas:nueva_contrasena')
+            else:
+                recuperacion.intentos += 1
+                recuperacion.save(update_fields=['intentos'])
+                form.add_error('codigo', 'El código ingresado no es correcto.')
+
+        return render(request, self.template_name, {'form': form}, status=400)
+
+
+@method_decorator(never_cache, name='dispatch')
+class NuevaContrasenaRecuperacionView(View):
+    template_name = 'cuentas/nueva_contrasena.html'
+
+    def obtener_recuperacion(self, request):
+        recuperacion_id = request.session.get(RESET_VERIFICADO_SESSION_KEY)
+        if recuperacion_id is None:
+            return None
+        return CodigoRecuperacion.objects.select_related('usuario').filter(
+            pk=recuperacion_id,
+            usuario__is_active=True,
+            verificado_en__isnull=False,
+        ).first()
+
+    def get(self, request):
+        recuperacion = self.obtener_recuperacion(request)
+        if recuperacion is None or not recuperacion.vigente:
+            request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
+            return redirect('cuentas:recuperar_contrasena')
+        return render(request, self.template_name, {
+            'form': NuevaContrasenaRecuperacionForm(recuperacion.usuario),
+        })
+
+    @method_decorator(sensitive_post_parameters('new_password1', 'new_password2'))
+    def post(self, request):
+        recuperacion_id = request.session.get(RESET_VERIFICADO_SESSION_KEY)
+        with transaction.atomic():
+            recuperacion = CodigoRecuperacion.objects.select_for_update().filter(
+                pk=recuperacion_id,
+                usuario__is_active=True,
+                verificado_en__isnull=False,
+            ).select_related('usuario').first()
+            if recuperacion is None or not recuperacion.vigente:
+                request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
+                return redirect('cuentas:recuperar_contrasena')
+
+            form = NuevaContrasenaRecuperacionForm(
+                recuperacion.usuario,
+                request.POST,
+            )
+            if not form.is_valid():
+                return render(request, self.template_name, {'form': form}, status=400)
+
+            usuario = form.save()
+            if usuario.primer_inicio_sesion:
+                usuario.primer_inicio_sesion = False
+                usuario.save(update_fields=['primer_inicio_sesion'])
+            recuperacion.usado_en = timezone.now()
+            recuperacion.save(update_fields=['usado_en'])
+
+        request.session.pop(RESET_ID_SESSION_KEY, None)
+        request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
+        messages.success(request, 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.')
+        return redirect('cuentas:login')
 
 class DashboardAdminView(LoginRequiredMixin, TemplateView):
     template_name = 'dashboard/admin_index.html'

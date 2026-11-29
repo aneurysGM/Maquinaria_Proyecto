@@ -23,7 +23,7 @@ from .forms import (
     SolicitudFiltroForm, DireccionEntregaForm,
 )
 from .models import SolicitudAlquiler
-from .notificaciones import notificar_vencimiento
+from .notificaciones import notificar_solicitud_recibida, notificar_vencimiento
 from .reservas import (
     liberar_unidad_si_no_reservada,
     puede_aprobar_reserva,
@@ -190,6 +190,9 @@ def solicitud_registrar(request, unidad_id):
                     'No se pudo guardar la solicitud debido a un error de base de datos.',
                 )
             else:
+                transaction.on_commit(
+                    partial(notificar_solicitud_recibida, solicitud, request=request)
+                )
                 messages.success(
                     request,
                     'Solicitud enviada. El presupuesto estimado está disponible para consulta.',

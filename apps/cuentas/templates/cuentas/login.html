@@ -170,6 +170,12 @@
                         {% endfor %}
                     </div>
 
+                    <div class="text-end mb-3">
+                        <a class="small fw-semibold text-dark" href="{% url 'cuentas:recuperar_contrasena' %}">
+                            ¿Olvidaste tu contraseña?
+                        </a>
+                    </div>
+
                     {# Oculto hasta detectar Bloq Mayús activo #}
                     <div id="aviso-mayusculas" class="alert mr-alert mr-alert-warning gap-2 align-items-center py-2 px-3 small mb-3" role="status" hidden>
                         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Bloq Mayús está activado.

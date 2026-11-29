@@ -1,0 +1,22 @@
+{% extends 'cuentas/recuperacion_base.html' %}
+
+{% block title %}Nueva contraseña{% endblock %}
+{% block content %}
+<h1 class="h2 mb-2">Crea una nueva contraseña</h1>
+<p class="text-secondary">Elige una contraseña segura que no hayas usado antes.</p>
+<form method="post" novalidate data-autosave-ignore>
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+        {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+    <div class="d-grid">
+        <button class="btn btn-primary" type="submit">Guardar nueva contraseña</button>
+    </div>
+</form>
+{% endblock %}
