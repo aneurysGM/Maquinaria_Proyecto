@@ -1,3 +1,5 @@
+from functools import partial
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -6,6 +8,7 @@ from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_http_methods
 
+from apps.cuentas.correos import notificar_inactivacion_cuenta
 from apps.cuentas.models import RolUsuario, UsuarioPersonalizado
 from apps.inventario.models import Unidad
 from apps.mantenimiento.models import Mantenimiento
@@ -114,6 +117,15 @@ def cambiar_estado(request, tecnico_id):
             tecnico.is_active = not tecnico.is_active
             tecnico.save(update_fields=['is_active'])
             messages.success(request, 'Estado de la cuenta técnica actualizado.')
+            if not tecnico.is_active:
+                transaction.on_commit(
+                    partial(
+                        notificar_inactivacion_cuenta,
+                        tecnico,
+                        getattr(tecnico, 'motivo_inactivacion', ''),
+                        request=request,
+                    )
+                )
     return redirect('tecnico_mantenimiento:lista')
 
 

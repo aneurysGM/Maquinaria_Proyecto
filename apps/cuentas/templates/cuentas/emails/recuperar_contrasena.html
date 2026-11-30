@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ asunto }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f6f6f4;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f6f4;padding:32px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e7e7e3;box-shadow:0 8px 24px rgba(17,17,17,0.08);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background-color:#111111;padding:24px 28px;border-bottom:4px solid #ffc107;">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                                <tr>
+                                    <td style="vertical-align:middle;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                            <tr>
+                                                <td style="width:38px;height:38px;background-color:#ffc107;border-radius:8px;text-align:center;vertical-align:middle;font-weight:800;font-size:18px;color:#111111;letter-spacing:-0.5px;">
+                                                    MR
+                                                </td>
+                                                <td style="padding-left:12px;vertical-align:middle;">
+                                                    <div style="font-size:22px;font-weight:800;line-height:1.1;color:#ffffff;letter-spacing:-0.3px;">
+                                                        Maqui<span style="color:#ffc107;">Rent</span>
+                                                    </div>
+                                                    <div style="font-size:11px;font-weight:600;color:#b8b8b2;letter-spacing:0.8px;text-transform:uppercase;margin-top:2px;">
+                                                        Gestión de Maquinaria Pesada
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td align="right" style="vertical-align:middle;">
+                                        <span style="display:inline-block;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;background-color:#ffc107;color:#111111;">
+                                            Seguridad
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding:32px 28px 24px 28px;">
+                            <h1 style="margin:0 0 14px 0;font-size:21px;line-height:1.3;font-weight:700;color:#111111;">
+                                Recuperación de contraseña
+                            </h1>
+
+                            <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#1d1d1f;">
+                                Hola <strong>{{ nombre }}</strong>,
+                            </p>
+
+                            <p style="margin:0 0 20px 0;font-size:15px;line-height:1.6;color:#374151;">
+                                Recibimos una solicitud para restablecer la contraseña de tu cuenta en MaquiRent. Ingresa el siguiente código de verificación para continuar:
+                            </p>
+
+                            <!-- Verification Code Box -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 22px 0;">
+                                <tr>
+                                    <td align="center" style="background-color:#111111;border-radius:12px;padding:22px 16px;border-bottom:4px solid #ffc107;">
+                                        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#b8b8b2;margin-bottom:8px;">
+                                            Código de verificación
+                                        </div>
+                                        <div style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#ffc107;line-height:1.2;">
+                                            {{ codigo }}
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Expiration & Security Notice -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 8px 0;background-color:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+                                <tr>
+                                    <td style="padding:12px 16px;font-size:13px;line-height:1.5;color:#78350f;">
+                                        Este código vence en <strong>{{ vida_minutos }} minutos</strong> y solo puede usarse una vez. Si no solicitaste este cambio, puedes ignorar este mensaje de forma segura.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color:#fafaf8;padding:18px 28px;border-top:1px solid #e7e7e3;">
+                            <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#111111;">
+                                Equipo MaquiRent
+                            </p>
+                            <p style="margin:0;font-size:12px;color:#6b7280;line-height:1.5;">
+                                © 2026 A&amp;J - MaquiRent · Gestión de Maquinaria Pesada
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
