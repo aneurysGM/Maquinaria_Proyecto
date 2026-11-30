@@ -283,7 +283,7 @@
                     <span>Repuestos e Inventario</span>
                 </a>
                 {% endif %}
-                {% if es_administrador or es_tecnico %}
+                {% if es_administrador %}
                 <a href="{% url 'reportes:indice' %}" class="mq-nav-link {% if request.resolver_match.namespace == 'reportes' %}active{% endif %}">
                     <i class="bi bi-graph-up" aria-hidden="true"></i>
                     <span>Reportes</span>

@@ -66,6 +66,8 @@ class ClienteDetalleView(AdministradorRequiredMixin, DetailView):
             'entregado_por',
             'recibido_por',
             'presupuesto',
+        ).prefetch_related(
+            'presupuesto__pagos',
         ).order_by('-fecha_creacion', '-id')
         context['devoluciones_tardias'] = context['solicitudes'].filter(
             politica_mora_aplica=True,

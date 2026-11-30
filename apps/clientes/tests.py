@@ -1,7 +1,12 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
+from apps.alquileres.models import SolicitudAlquiler
 from apps.cuentas.models import RolUsuario, UsuarioPersonalizado
+from apps.inventario.models import Categoria, Maquinaria, Unidad
 
 
 class EstadoClienteTests(TestCase):
@@ -66,3 +71,71 @@ class EstadoClienteTests(TestCase):
         self.assertEqual(respuesta.status_code, 403)
         self.cliente.refresh_from_db()
         self.assertTrue(self.cliente.is_active)
+
+    def test_historial_muestra_los_mismos_estados_que_alquileres(self):
+        categoria = Categoria.objects.create(nombre='Historial de clientes')
+        maquinaria = Maquinaria.objects.create(
+            categoria=categoria,
+            codigo='HIS-01',
+            nombre='Excavadora de historial',
+            costo_adquisicion=1000,
+            tarifa_diaria=100,
+            tarifa_semanal=500,
+            tarifa_mensual=1500,
+            deposito_garantia=100,
+        )
+        unidad = Unidad.objects.create(
+            maquinaria=maquinaria,
+            numero_serie='HIS-SERIE-01',
+        )
+        fecha = timezone.localdate()
+        estados = (
+            ({'estado': 'Pendiente'}, 'Pendiente de aprobación'),
+            ({'estado': 'Rechazada'}, 'Rechazado'),
+            ({'estado': 'Vencida'}, 'Vencido'),
+            ({'estado': 'Cancelada'}, 'Cancelada'),
+            (
+                {
+                    'estado': 'Aprobada',
+                    'fecha_salida': timezone.now(),
+                    'entregado_por': self.administrador,
+                },
+                'En uso',
+            ),
+            (
+                {
+                    'estado': 'Aprobada',
+                    'fecha_salida': timezone.now() - timedelta(minutes=1),
+                    'entregado_por': self.administrador,
+                    'fecha_retorno': timezone.now(),
+                    'recibido_por': self.administrador,
+                },
+                'Devuelto',
+            ),
+        )
+        solicitudes = []
+        for indice, (campos, _) in enumerate(estados):
+            solicitudes.append(
+                SolicitudAlquiler.objects.create(
+                    cliente=self.cliente,
+                    unidad=unidad,
+                    fecha_inicio=fecha + timedelta(days=indice * 5),
+                    fecha_fin=fecha + timedelta(days=indice * 5 + 1),
+                    **campos,
+                )
+            )
+
+        self.client.force_login(self.administrador)
+        respuesta = self.client.get(
+            reverse('clientes:cliente_detalle', args=[self.cliente.pk])
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        for solicitud, (_, esperado) in zip(solicitudes, estados):
+            with self.subTest(esperado=esperado):
+                self.assertContains(
+                    respuesta,
+                    solicitud.estado_cliente,
+                    count=1,
+                )
+                self.assertEqual(solicitud.estado_cliente, esperado)
