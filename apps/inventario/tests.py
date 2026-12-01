@@ -93,6 +93,21 @@ class ConfirmacionesInventarioTests(TestCase):
         self.assertEqual(cliente.post(url).status_code, 403)
         self.assertTrue(Marca.objects.filter(pk=marca.pk).exists())
 
+    def test_formulario_de_edicion_precarga_la_categoria_guardada(self):
+        self.categoria.descripcion = 'Equipos para movimiento de tierra.'
+        self.categoria.save(update_fields=['descripcion'])
+
+        respuesta = self.client.get(
+            reverse('inventario:categoria_editar', args=[self.categoria.pk])
+        )
+
+        self.assertContains(respuesta, 'value="Equipos"')
+        self.assertContains(
+            respuesta,
+            'Equipos para movimiento de tierra.',
+        )
+        self.assertContains(respuesta, 'data-autosave-reset-initial')
+
 
 class CamposNumericosTests(TestCase):
     def test_campo_entero_acepta_comas_y_no_acepta_decimales(self):
