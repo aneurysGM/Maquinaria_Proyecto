@@ -80,7 +80,11 @@ def solicitudes_consultables(usuario):
     solicitudes = SolicitudAlquiler.objects.select_related(
         'unidad__maquinaria', 'cliente', 'revisado_por',
         'entregado_por', 'recibido_por', 'presupuesto',
-    ).prefetch_related('presupuesto__pagos')
+    ).prefetch_related(
+        'presupuesto__pagos',
+        'presupuesto__transferencias__comprobantes',
+        'presupuesto__transferencias__revisado_por',
+    )
     if permisos.get('es_administrador'):
         return solicitudes
     if permisos.get('es_cliente'):

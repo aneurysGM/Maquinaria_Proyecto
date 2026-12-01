@@ -8,6 +8,22 @@ from django.db.models import Sum
 from django.utils import timezone
 
 
+class CuentaBancariaEmpresa(models.Model):
+    banco = models.CharField(max_length=120)
+    titular = models.CharField(max_length=160)
+    tipo_cuenta = models.CharField(max_length=80)
+    numero_cuenta = models.CharField(max_length=80)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'CuentaBancariaEmpresa'
+        verbose_name = 'cuenta bancaria de la empresa'
+        verbose_name_plural = 'cuentas bancarias de la empresa'
+
+    def __str__(self):
+        return f'{self.banco} · {self.numero_cuenta}'
+
+
 class PresupuestoAlquiler(models.Model):
     solicitud = models.OneToOneField(
         'alquileres.SolicitudAlquiler',
@@ -199,6 +215,103 @@ class PagoAlquiler(models.Model):
 
     def __str__(self):
         return f'Pago de {self.monto} para el presupuesto #{self.presupuesto_id}'
+
+
+class TransferenciaPago(models.Model):
+    CONCEPTO_TOTAL = 'total'
+    ESTADOS = [
+        ('pendiente', 'Pendiente de revisión'),
+        ('aprobada', 'Aprobada'),
+        ('rechazada', 'Rechazada'),
+    ]
+
+    presupuesto = models.ForeignKey(
+        PresupuestoAlquiler,
+        on_delete=models.PROTECT,
+        related_name='transferencias',
+    )
+    concepto = models.CharField(
+        max_length=12,
+        choices=PagoAlquiler.CONCEPTOS + [(CONCEPTO_TOTAL, 'Pago total')],
+        default=CONCEPTO_TOTAL,
+    )
+    monto = models.PositiveBigIntegerField(validators=[MinValueValidator(1)])
+    monto_renta = models.PositiveBigIntegerField(default=0)
+    monto_deposito = models.PositiveBigIntegerField(default=0)
+    referencia = models.CharField(max_length=120, blank=True)
+    cliente = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='transferencias_enviadas',
+    )
+    estado = models.CharField(
+        max_length=10,
+        choices=ESTADOS,
+        default='pendiente',
+    )
+    observacion = models.CharField(max_length=1000, blank=True)
+    creado_en = models.DateTimeField(default=timezone.now, editable=False)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='transferencias_revisadas',
+    )
+    revisado_en = models.DateTimeField(null=True, blank=True)
+    pago = models.OneToOneField(
+        PagoAlquiler,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='transferencia_origen',
+    )
+    pago_deposito = models.OneToOneField(
+        PagoAlquiler,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='transferencia_deposito_origen',
+    )
+
+    class Meta:
+        db_table = 'TransferenciaPago'
+        ordering = ('-creado_en', '-id')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['presupuesto', 'concepto'],
+                condition=models.Q(estado='pendiente'),
+                name='uq_transferencia_concepto_pendiente',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Transferencia #{self.pk} · {self.get_estado_display()}'
+
+
+class ComprobanteTransferencia(models.Model):
+    CONCEPTOS = [
+        ('total', 'Pago total'),
+        ('renta', 'Renta'),
+        ('deposito', 'Depósito'),
+    ]
+
+    transferencia = models.ForeignKey(
+        TransferenciaPago,
+        on_delete=models.CASCADE,
+        related_name='comprobantes',
+    )
+    concepto = models.CharField(
+        max_length=12,
+        choices=CONCEPTOS,
+        default='total',
+    )
+    imagen = models.ImageField(upload_to='transferencias/%Y/%m/')
+    creado_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        db_table = 'ComprobanteTransferencia'
+        ordering = ('creado_en', 'id')
 
 
 class ReembolsoDeposito(models.Model):

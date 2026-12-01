@@ -11,6 +11,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 
 from apps.cuentas.models import DireccionCliente, UsuarioPersonalizado, puede_editar_su_perfil
+from apps.ventas.forms import CuentaBancariaEmpresaForm
+from apps.ventas.models import CuentaBancariaEmpresa
 from .forms import CambioContrasenaForm, CambioCorreoForm, DireccionClienteForm, MiPerfilForm
 
 
@@ -29,6 +31,35 @@ class ConfiguracionesRequiredMixin(LoginRequiredMixin):
         if request.user.is_authenticated and not usuario_configurable(request.user):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
+
+
+class CuentaBancariaView(ConfiguracionesRequiredMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.es_administrador:
+            raise PermissionDenied('Solo el administrador puede configurar la cuenta bancaria.')
+        return super().dispatch(request, *args, **kwargs)
+
+    def mostrar(self, request, form):
+        return render(
+            request,
+            'configuraciones/cuenta_bancaria_form.html',
+            {'form': form},
+        )
+
+    def get(self, request):
+        cuenta = CuentaBancariaEmpresa.objects.first()
+        return self.mostrar(request, CuentaBancariaEmpresaForm(instance=cuenta))
+
+    @transaction.atomic
+    def post(self, request):
+        cuenta = CuentaBancariaEmpresa.objects.select_for_update().first()
+        form = CuentaBancariaEmpresaForm(request.POST, instance=cuenta)
+        if not form.is_valid():
+            return self.mostrar(request, form)
+        cuenta_guardada = form.save()
+        CuentaBancariaEmpresa.objects.exclude(pk=cuenta_guardada.pk).delete()
+        messages.success(request, 'Los datos bancarios se guardaron correctamente.')
+        return redirect('configuraciones:indice')
 
 
 class IndiceConfiguracionesView(ConfiguracionesRequiredMixin, View):

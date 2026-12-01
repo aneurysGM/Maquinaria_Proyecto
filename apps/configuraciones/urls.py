@@ -7,6 +7,11 @@ app_name = 'configuraciones'
 
 urlpatterns = [
     path('', views.indice, name='indice'),
+    path(
+        'cuenta-bancaria/',
+        views.CuentaBancariaView.as_view(),
+        name='cuenta_bancaria',
+    ),
     path('mis-direcciones/', views.MisDireccionesView.as_view(), name='mis_direcciones'),
     path('mis-direcciones/nueva/', views.DireccionFormView.as_view(), name='direccion_agregar'),
     path('mis-direcciones/<int:direccion_id>/editar/', views.DireccionFormView.as_view(), name='direccion_editar'),

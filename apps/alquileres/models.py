@@ -156,6 +156,11 @@ class SolicitudAlquiler(models.Model):
             return 'Vencido'
         if self.estado == 'Pendiente':
             return 'Pendiente de aprobación'
+        try:
+            if self.presupuesto.transferencias.filter(estado='pendiente').exists():
+                return 'Transferencia en revisión'
+        except ObjectDoesNotExist:
+            pass
         if self.pago_inicial_completo:
             if not self.direccion_entrega_confirmada:
                 return 'Pendiente de dirección de entrega'

@@ -80,6 +80,141 @@
                     </table>
                 </div>
             </section>
+
+            {% if solicitud.estado == 'Aprobada' or presupuesto.transferencias.all %}
+            <section class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white py-3">
+                    <h2 class="h5 mb-0">Transferencias bancarias</h2>
+                </div>
+                <div class="card-body">
+                    {% for transferencia in presupuesto.transferencias.all %}
+                    <article class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div>
+                                <strong>{{ transferencia.get_concepto_display }} · RD${{ transferencia.monto|entero_con_comas }}</strong>
+                                <div class="small text-muted">Enviada {{ transferencia.creado_en|date:"d/m/Y H:i" }}{% if transferencia.referencia %} · Ref. {{ transferencia.referencia }}{% endif %}</div>
+                            </div>
+                            <span class="badge {% if transferencia.estado == 'aprobada' %}text-bg-success{% elif transferencia.estado == 'rechazada' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ transferencia.get_estado_display }}</span>
+                        </div>
+                        <p class="small mt-3 mb-0">
+                            Renta: <strong>RD${{ transferencia.monto_renta|entero_con_comas }}</strong>
+                            · Depósito: <strong>RD${{ transferencia.monto_deposito|entero_con_comas }}</strong>
+                        </p>
+                        {% if transferencia.observacion %}
+                        <div class="alert alert-{% if transferencia.estado == 'rechazada' %}danger{% else %}secondary{% endif %} small mt-3 mb-0">
+                            <strong>Observación:</strong> {{ transferencia.observacion }}
+                        </div>
+                        {% endif %}
+                        <div class="row g-2 mt-2">
+                            {% for comprobante in transferencia.comprobantes.all %}
+                            <div class="col-6 col-md-4">
+                                <span class="badge text-bg-light border mb-1">{{ comprobante.get_concepto_display }}</span>
+                                <a href="{{ comprobante.imagen.url }}" target="_blank" rel="noopener">
+                                    <img class="img-fluid rounded border" src="{{ comprobante.imagen.url }}" alt="Comprobante de transferencia {{ forloop.counter }}">
+                                </a>
+                                {% if request.user.es_cliente and transferencia.estado == 'pendiente' or request.user.es_cliente and transferencia.estado == 'rechazada' %}
+                                <form class="mt-2" method="post" enctype="multipart/form-data" action="{% url 'ventas:comprobante_reemplazar' comprobante.pk %}">
+                                    {% csrf_token %}
+                                    <label class="form-label small fw-semibold" for="reemplazo-{{ comprobante.pk }}">Reemplazar imagen</label>
+                                    <input class="form-control form-control-sm mb-2" id="reemplazo-{{ comprobante.pk }}" name="imagen" type="file" accept="image/*" required>
+                                    <button class="btn btn-sm btn-outline-primary w-100" type="submit">Cambiar comprobante</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% if request.user.es_cliente and transferencia.estado == 'pendiente' and transferencia.comprobantes.count < 5 %}
+                        <form class="mt-3" method="post" enctype="multipart/form-data" action="{% url 'ventas:transferencia_comprobantes_agregar' transferencia.pk %}">
+                            {% csrf_token %}
+                            <label class="form-label fw-semibold" for="comprobantes-adicionales-{{ transferencia.pk }}">Agregar más comprobantes</label>
+                            <input class="form-control mb-2" id="comprobantes-adicionales-{{ transferencia.pk }}" name="comprobantes" type="file" accept="image/*" multiple required>
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Agregar comprobantes</button>
+                        </form>
+                        {% endif %}
+                        {% if request.user.es_administrador and transferencia.estado == 'pendiente' %}
+                        <div class="row g-3 mt-2">
+                            <div class="col-lg-6">
+                                <form method="post" action="{% url 'ventas:transferencia_aprobar' transferencia.pk %}">
+                                    {% csrf_token %}
+                                    {% if not solicitud.pago_inicial_completo %}
+                                    <input type="hidden" name="revision_reserva" value="{{ revision_reserva }}">
+                                    <fieldset class="border rounded-3 p-3 mb-3">
+                                        <legend class="float-none w-auto h6 px-1">Confirmación de reserva</legend>
+                                        {% for afectada, motivo in afectadas %}
+                                        <label class="form-label small" for="transfer-{{ transferencia.pk }}-{{ motivo.id_for_label }}">Motivo para solicitud #{{ afectada.pk }}</label>
+                                        <textarea class="form-control mb-2" id="transfer-{{ transferencia.pk }}-{{ motivo.id_for_label }}" name="{{ motivo.html_name }}" rows="2" required></textarea>
+                                        {% empty %}<p class="small mb-0">No hay otras solicitudes afectadas.</p>{% endfor %}
+                                    </fieldset>
+                                    {% endif %}
+                                    <button class="btn btn-success" type="submit"><i class="bi bi-check-circle me-1"></i>Aprobar pago</button>
+                                </form>
+                            </div>
+                            <div class="col-lg-6">
+                                <form method="post" action="{% url 'ventas:transferencia_rechazar' transferencia.pk %}">
+                                    {% csrf_token %}
+                                    <label class="form-label fw-semibold" for="observacion-{{ transferencia.pk }}">Observación</label>
+                                    <textarea class="form-control mb-2" id="observacion-{{ transferencia.pk }}" name="observacion" rows="3" required maxlength="1000" placeholder="Indica por qué debe corregir los comprobantes."></textarea>
+                                    <button class="btn btn-outline-danger" type="submit">Rechazar comprobantes</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </article>
+                    {% empty %}
+                    <p class="text-muted mb-0">Todavía no se han enviado transferencias.</p>
+                    {% endfor %}
+
+                    {% if puede_transferir %}
+                    <hr class="my-4">
+                    <h3 class="h5">Pagar por transferencia bancaria</h3>
+                    <div class="alert alert-info small">
+                        {% if renta_pendiente_transferencia and deposito_pendiente_transferencia %}
+                        Puedes pagar el total de
+                        <strong>RD${{ presupuesto.renta_pendiente|add:presupuesto.deposito_pendiente|entero_con_comas }}</strong>
+                        o enviar la renta y el depósito por separado.
+                        {% elif renta_pendiente_transferencia %}
+                        Falta únicamente la <strong>renta</strong> por
+                        <strong>RD${{ renta_pendiente_transferencia|entero_con_comas }}</strong>.
+                        El depósito ya aparece pagado.
+                        {% elif deposito_pendiente_transferencia %}
+                        Falta únicamente el <strong>depósito</strong> por
+                        <strong>RD${{ deposito_pendiente_transferencia|entero_con_comas }}</strong>.
+                        La renta ya aparece pagada.
+                        {% endif %}
+                    </div>
+                    {% if cuenta_bancaria %}
+                    <div class="alert alert-light border">
+                        <dl class="row small mb-0">
+                            <dt class="col-sm-5">Banco</dt><dd class="col-sm-7">{{ cuenta_bancaria.banco }}</dd>
+                            <dt class="col-sm-5">Titular</dt><dd class="col-sm-7">{{ cuenta_bancaria.titular }}</dd>
+                            <dt class="col-sm-5">Tipo de cuenta</dt><dd class="col-sm-7">{{ cuenta_bancaria.tipo_cuenta }}</dd>
+                            <dt class="col-sm-5 mb-0">Número de cuenta</dt><dd class="col-sm-7 mb-0">{{ cuenta_bancaria.numero_cuenta }}</dd>
+                        </dl>
+                    </div>
+                    <form method="post" enctype="multipart/form-data" action="{% url 'ventas:transferencia_enviar' presupuesto.pk %}">
+                        {% csrf_token %}
+                        {% for field in transferencia_form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                        <p class="small text-muted">
+                            Si vas a pagar renta y depósito con transferencias diferentes, selecciona uno de esos conceptos
+                            y usa “Comprobantes del segundo concepto” para subir el comprobante restante. El administrador aprobará ambos juntos.
+                        </p>
+                        <button class="btn btn-warning" type="submit"><i class="bi bi-bank me-1"></i>Enviar transferencia para revisión</button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-warning mb-0">Los datos bancarios todavía no han sido configurados. Contacta al administrador.</div>
+                    {% endif %}
+                    {% elif request.user.es_cliente and transferencia_pendiente %}
+                    <p class="alert alert-info mb-0">Tu transferencia está pendiente. En un plazo de 24 horas el administrador confirmará el pago realizado.</p>
+                    {% endif %}
+                </div>
+            </section>
+            {% endif %}
         </div>
 
         <div class="col-lg-5">
@@ -202,7 +337,7 @@
             </section>
             {% endif %}
 
-            {% if request.user.es_administrador and solicitud.estado == 'Aprobada' and presupuesto.saldo_pendiente_actual > 0 %}
+            {% if request.user.es_administrador and solicitud.estado == 'Aprobada' and presupuesto.saldo_pendiente_actual > 0 and not transferencia_pendiente %}
             <section class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Registrar pago recibido</h2></div>
                 <div class="card-body">

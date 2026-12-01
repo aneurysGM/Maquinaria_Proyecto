@@ -10,6 +10,39 @@
         {% include 'alquileres/solicitud_resumen.html' with es_detalle=True %}
         {% include 'alquileres/solicitud_acciones.html' %}
     </div></article>
+    {% if solicitud.presupuesto.transferencias.all %}
+    <section class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h5 mb-0">Comprobantes de transferencia</h2>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'ventas:presupuesto_detalle' solicitud.presupuesto.pk %}">Ver revisión de pagos</a>
+            </div>
+            {% for transferencia in solicitud.presupuesto.transferencias.all %}
+            <article class="border-top pt-3 mt-3">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <strong>{{ transferencia.get_concepto_display }} · RD${{ transferencia.monto|entero_con_comas }}</strong>
+                    <span class="badge {% if transferencia.estado == 'aprobada' %}text-bg-success{% elif transferencia.estado == 'rechazada' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ transferencia.get_estado_display }}</span>
+                </div>
+                <div class="row g-2 mt-2">
+                    {% for comprobante in transferencia.comprobantes.all %}
+                    <div class="col-6 col-md-3">
+                        <span class="badge text-bg-light border mb-1">{{ comprobante.get_concepto_display }}</span>
+                        <a href="{{ comprobante.imagen.url }}" target="_blank" rel="noopener">
+                            <img class="img-fluid rounded border" src="{{ comprobante.imagen.url }}" alt="Comprobante de transferencia {{ forloop.counter }}">
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="small mt-2 mb-0">
+                    Renta: <strong>RD${{ transferencia.monto_renta|entero_con_comas }}</strong>
+                    · Depósito: <strong>RD${{ transferencia.monto_deposito|entero_con_comas }}</strong>
+                </p>
+                {% if transferencia.observacion %}<p class="alert alert-danger small mt-3 mb-0">{{ transferencia.observacion }}</p>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
     {% include 'alquileres/direccion_entrega_resumen.html' %}
     <section class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
         <h2 class="h5">Revisión, salida y retorno</h2>

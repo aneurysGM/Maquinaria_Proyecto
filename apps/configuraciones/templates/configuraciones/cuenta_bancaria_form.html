@@ -1,0 +1,33 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block title %}Cuenta bancaria{% endblock %}
+{% block page_name %}Cuenta bancaria{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Datos bancarios de la empresa</h1>
+            <p class="text-secondary mb-0">Estos datos se mostrarán a los clientes al pagar por transferencia.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'configuraciones:indice' %}">Volver</a>
+    </div>
+    <section class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <form method="post" data-autosave-reset-initial>
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <div class="text-end">
+                    <button class="btn btn-warning" type="submit">Guardar datos bancarios</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
