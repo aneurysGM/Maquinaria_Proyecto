@@ -8,6 +8,7 @@ from django.contrib.auth.views import LoginView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 from django.db.models import Q
 from django.utils import timezone
@@ -127,9 +128,19 @@ class SolicitarRecuperacionView(View):
 
         if codigo is not None and recuperacion is not None:
             nombre = usuario.get_full_name().strip() or usuario.email
+            asunto = 'Código para recuperar tu contraseña en MaquiRent'
+            html_contenido = render_to_string(
+                'cuentas/emails/recuperar_contrasena.html',
+                {
+                    'asunto': asunto,
+                    'nombre': nombre,
+                    'codigo': codigo,
+                    'vida_minutos': CodigoRecuperacion.VIDA_MINUTOS,
+                },
+            )
             enviado = enviar_correo(
                 usuario.email,
-                'Código para recuperar tu contraseña en MaquiRent',
+                asunto,
                 (
                     f'Hola {nombre},\n\n'
                     f'Tu código de verificación es: {codigo}\n\n'
@@ -138,6 +149,7 @@ class SolicitarRecuperacionView(View):
                     'ignora este mensaje.\n\n'
                     'Equipo MaquiRent'
                 ),
+                html_contenido=html_contenido,
             )
             if not enviado:
                 CodigoRecuperacion.objects.filter(pk=recuperacion.pk).update(

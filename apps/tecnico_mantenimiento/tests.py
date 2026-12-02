@@ -78,3 +78,17 @@ class GestionTecnicosTests(TestCase):
         respuesta = self.client.get(reverse('tecnico_mantenimiento:eliminar', args=[self.tecnico.pk]))
         self.assertContains(respuesta, 'privilegios administrativos')
         self.assertNotContains(respuesta, 'Confirmar eliminación')
+
+    def test_reportes_solo_estan_disponibles_para_administradores(self):
+        indice_reportes = reverse('reportes:indice')
+        reporte = reverse('reportes:reporte', args=['mantenimientos'])
+
+        self.assertEqual(self.client.get(indice_reportes).status_code, 200)
+        self.assertEqual(self.client.get(reporte).status_code, 200)
+
+        self.client.force_login(self.tecnico)
+        dashboard = self.client.get(reverse('tecnico_mantenimiento:dashboard'))
+
+        self.assertNotContains(dashboard, f'href="{indice_reportes}"')
+        self.assertEqual(self.client.get(indice_reportes).status_code, 403)
+        self.assertEqual(self.client.get(reporte).status_code, 403)

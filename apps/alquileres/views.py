@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
-from django.db.models import Count, Q, Value
+from django.db.models import Q, Value
 from django.db.models.functions import Concat
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,20 +23,18 @@ from .forms import (
     SolicitudFiltroForm, DireccionEntregaForm,
 )
 from .models import SolicitudAlquiler
-from .notificaciones import notificar_solicitud_recibida, notificar_vencimiento
+from .notificaciones import (
+    notificar_solicitud_aprobada,
+    notificar_solicitud_recibida,
+    notificar_solicitud_rechazada,
+    notificar_vencimiento,
+)
 from .reservas import (
     liberar_unidad_si_no_reservada,
     puede_aprobar_reserva,
     cruces_confirmados, periodos_ocupados,
     solicitudes_con_pago_inicial_completo,
 )
-
-ETAPAS_FILTRO = {
-    'pendientes': Q(estado='Pendiente'),
-    'sin_entregar': Q(estado='Aprobada', fecha_salida__isnull=True),
-    'en_uso': Q(fecha_salida__isnull=False, fecha_retorno__isnull=True),
-    'devueltas': Q(fecha_retorno__isnull=False),
-}
 
 
 def dias_del_plan(plan, cantidad):
@@ -115,8 +113,6 @@ def filtrar_solicitudes(solicitudes, datos):
         solicitudes = solicitudes.filter(fecha_fin__gte=datos['desde'])
     if datos['hasta']:
         solicitudes = solicitudes.filter(fecha_inicio__lte=datos['hasta'])
-    if datos.get('etapa'):
-        solicitudes = solicitudes.filter(ETAPAS_FILTRO[datos['etapa']])
     return solicitudes
 
 
@@ -254,19 +250,9 @@ def solicitud_lista(request):
     """Clientes ven sus solicitudes; administradores ven todas."""
     solicitudes = solicitudes_consultables(request.user)
     filtros = None
-    estadisticas = None
     if request.user.es_administrador:
         filtros = SolicitudFiltroForm(request.GET)
-        if filtros.is_valid():
-            datos = filtros.cleaned_data
-            base = filtrar_solicitudes(solicitudes, {**datos, 'etapa': ''})
-            estadisticas = base.aggregate(
-                todos=Count('pk'),
-                **{etapa: Count('pk', filter=condicion) for etapa, condicion in ETAPAS_FILTRO.items()},
-            )
-            solicitudes = filtrar_solicitudes(solicitudes, datos)
-        else:
-            solicitudes = solicitudes.none()
+        solicitudes = filtrar_solicitudes(solicitudes, filtros.cleaned_data) if filtros.is_valid() else solicitudes.none()
 
     return render(
         request,
@@ -274,7 +260,6 @@ def solicitud_lista(request):
         {
             'solicitudes': solicitudes,
             'filtros': filtros,
-            'estadisticas': estadisticas,
             'hoy': timezone.localdate().isoformat(),
         },
     )
@@ -482,6 +467,12 @@ def solicitud_resolver(request, solicitud_id):
             messages.success, request,
             f'La solicitud #{solicitud.pk} ha sido {decision.lower()} correctamente.',
         ))
+        notificador = (
+            notificar_solicitud_aprobada
+            if decision == 'Aprobada'
+            else notificar_solicitud_rechazada
+        )
+        transaction.on_commit(partial(notificador, solicitud, request=request))
     except ValidationError as error:
         for mensaje in error.messages:
             messages.error(request, mensaje)

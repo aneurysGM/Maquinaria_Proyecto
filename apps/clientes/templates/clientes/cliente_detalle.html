@@ -280,13 +280,7 @@
                             <span class="small text-muted">Solicitada {{ solicitud.fecha_creacion|date:"d/m/Y H:i" }}</span>
                         </td>
                         <td>
-                            {% if solicitud.estado == "Aprobada" %}
-                            <span class="mr-badge mr-badge-ok">Aprobada</span>
-                            {% elif solicitud.estado == "Rechazada" %}
-                            <span class="mr-badge mr-badge-bad">Rechazada</span>
-                            {% else %}
-                            <span class="mr-badge mr-badge-pending">Pendiente</span>
-                            {% endif %}
+                            {% include 'alquileres/estado_cliente.html' %}
                             {% if solicitud.fecha_revision %}
                             <span class="d-block small text-muted mt-1">Revisada {{ solicitud.fecha_revision|date:"d/m/Y H:i" }}</span>
                             {% endif %}

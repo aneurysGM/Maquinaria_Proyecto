@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.generic import DetailView, ListView
 from django.views.decorators.http import require_POST
 
+from apps.cuentas.correos import notificar_inactivacion_cuenta
 from apps.cuentas.models import RolUsuario, UsuarioPersonalizado
 from apps.alquileres.models import SolicitudAlquiler
 
@@ -65,6 +66,8 @@ class ClienteDetalleView(AdministradorRequiredMixin, DetailView):
             'entregado_por',
             'recibido_por',
             'presupuesto',
+        ).prefetch_related(
+            'presupuesto__pagos',
         ).order_by('-fecha_creacion', '-id')
         context['devoluciones_tardias'] = context['solicitudes'].filter(
             politica_mora_aplica=True,
@@ -111,4 +114,6 @@ def cliente_cambiar_estado(request, pk):
         return redirect('clientes:cliente_detalle', pk=cliente.pk)
 
     cliente.save(update_fields=['is_active', 'motivo_inactivacion'])
+    if accion == 'inactivar':
+        notificar_inactivacion_cuenta(cliente, motivo, request=request)
     return redirect('clientes:cliente_detalle', pk=cliente.pk)

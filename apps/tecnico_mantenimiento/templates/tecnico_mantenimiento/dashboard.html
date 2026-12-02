@@ -23,7 +23,7 @@
         {% endif %}
     </section>
 
-    <section class="mt-4" aria-labelledby="work-status-title">
+    <section class="mt-4 mb-3" aria-labelledby="work-status-title">
         <h2 class="h5 fw-bold mb-3" id="work-status-title">Estado de mis órdenes</h2>
         <div class="row g-3">
             <div class="col-6 col-xl-3">
@@ -92,7 +92,7 @@
 
     <section class="mt-4" aria-label="Módulos técnicos">
         <div class="row g-4">
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <article class="card h-100 border-0 shadow-sm rounded-4">
                     <div class="card-body p-4">
                         <span class="text-muted small text-uppercase fw-bold">Trabajo técnico</span>
@@ -104,7 +104,7 @@
                     </div>
                 </article>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <article class="card h-100 border-0 shadow-sm rounded-4">
                     <div class="card-body p-4">
                         <span class="text-muted small text-uppercase fw-bold">Almacén</span>
@@ -112,18 +112,6 @@
                         <p class="text-secondary">Revisa existencias y las solicitudes enviadas a administración.</p>
                         <a class="btn btn-outline-primary" href="{% url 'Repuestos_Inventario:lista' %}">
                             Consultar repuestos
-                        </a>
-                    </div>
-                </article>
-            </div>
-            <div class="col-md-4">
-                <article class="card h-100 border-0 shadow-sm rounded-4">
-                    <div class="card-body p-4">
-                        <span class="text-muted small text-uppercase fw-bold">Análisis técnico</span>
-                        <h2 class="h5 fw-bold mt-2">Reportes</h2>
-                        <p class="text-secondary">Consulta reportes de maquinaria y mantenimientos.</p>
-                        <a class="btn btn-outline-primary" href="{% url 'reportes:indice' %}">
-                            Abrir reportes
                         </a>
                     </div>
                 </article>

@@ -176,12 +176,48 @@
         .mq-topbar-btn.text-danger:hover { background: #dc3545; color: #fff !important; }
 
         .mq-content { flex: 1; padding: 1.75rem 1.5rem; }
-        .mq-messages { max-width: 1200px; margin-bottom: 1rem; }
-        .mq-messages .alert { border: 0; border-left: 6px solid; border-radius: .9rem; font-weight: 500; box-shadow: 0 .25rem .75rem rgba(0,0,0,.05); }
+        .mq-messages {
+            position: fixed;
+            top: calc(var(--mq-topbar-h) + 1rem);
+            right: 1rem;
+            z-index: 1080;
+            width: min(25rem, calc(100vw - 2rem));
+            pointer-events: none;
+        }
+        .mq-messages .alert {
+            position: relative;
+            overflow: hidden;
+            margin-bottom: .75rem;
+            padding: .9rem 2.75rem .9rem 1rem;
+            border: 0;
+            border-left: 6px solid;
+            border-radius: .85rem;
+            font-weight: 500;
+            box-shadow: 0 .65rem 1.75rem rgba(0,0,0,.16);
+            pointer-events: auto;
+        }
+        .mq-messages .alert::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: currentColor;
+            opacity: .65;
+            transform-origin: left;
+            animation: mq-toast-countdown 5s linear forwards;
+        }
         .mq-messages .alert-success { border-left-color: #198754; }
         .mq-messages .alert-danger { border-left-color: #dc3545; }
         .mq-messages .alert-warning { border-left-color: var(--mr-yellow); background: #fff8e1; color: #4d3a00; }
         .mq-messages .alert-info { border-left-color: var(--mr-black); }
+        .mq-messages .btn-close { padding: 1rem; }
+
+        @keyframes mq-toast-countdown {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
 
         .mq-footer {
             display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem;
@@ -283,7 +319,7 @@
                     <span>Repuestos e Inventario</span>
                 </a>
                 {% endif %}
-                {% if es_administrador or es_tecnico %}
+                {% if es_administrador %}
                 <a href="{% url 'reportes:indice' %}" class="mq-nav-link {% if request.resolver_match.namespace == 'reportes' %}active{% endif %}">
                     <i class="bi bi-graph-up" aria-hidden="true"></i>
                     <span>Reportes</span>
@@ -354,9 +390,9 @@
 
             <main class="mq-content{% if not request.user.is_authenticated %} mq-content-public{% endif %}">
                 {% if messages %}
-                <div class="mq-messages">
+                <div class="mq-messages" aria-live="polite" aria-atomic="false">
                     {% for message in messages %}
-                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                    <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag|default:'info' }}{% endif %} alert-dismissible fade show" data-toast-duration="5000" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">
                         {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                     </div>
@@ -389,6 +425,13 @@
             overlay.addEventListener('click', () => setOpen(false));
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
         }
+
+        document.querySelectorAll('.mq-messages [data-toast-duration]').forEach((toast) => {
+            const duration = Number(toast.dataset.toastDuration) || 5000;
+            window.setTimeout(() => {
+                bootstrap.Alert.getOrCreateInstance(toast).close();
+            }, duration);
+        });
     </script>
     <script src="{% static 'js/form_autosave.js' %}?v=12"></script>
     <script src="{% static 'js/integer_fields.js' %}"></script>

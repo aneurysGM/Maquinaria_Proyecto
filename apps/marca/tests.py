@@ -60,6 +60,28 @@ class MarcaManagementTests(TestCase):
         self.assertRedirects(respuesta, reverse('marca:marca_lista'))
         self.assertFalse(Marca.objects.filter(pk=marca.pk).exists())
 
+    def test_formulario_de_edicion_precarga_la_marca_guardada(self):
+        marca = Marca.objects.create(nombre='Caterpillar')
+
+        respuesta = self.client.get(
+            reverse('marca:marca_editar', args=[marca.pk])
+        )
+
+        self.assertContains(respuesta, 'value="Caterpillar"')
+        self.assertContains(respuesta, 'data-autosave-reset-initial')
+
+    def test_mensaje_de_exito_se_presenta_como_notificacion_temporal(self):
+        respuesta = self.client.post(
+            reverse('marca:marca_crear'),
+            {'nombre': 'Caterpillar'},
+            follow=True,
+        )
+
+        self.assertContains(respuesta, 'La marca se registró correctamente.')
+        self.assertContains(respuesta, 'class="mq-messages"')
+        self.assertContains(respuesta, 'data-toast-duration="5000"')
+        self.assertContains(respuesta, 'getOrCreateInstance(toast).close()')
+
     def test_marca_asignada_no_se_puede_borrar(self):
         marca = Marca.objects.create(nombre='Caterpillar')
         maquinaria = self.crear_maquinaria(marca=marca)
