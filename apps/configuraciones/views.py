@@ -11,14 +11,16 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 
 from apps.cuentas.models import DireccionCliente, UsuarioPersonalizado, puede_editar_su_perfil
-<<<<<<< HEAD
 from apps.ventas.forms import CuentaBancariaEmpresaForm
 from apps.ventas.models import CuentaBancariaEmpresa
-from .forms import CambioContrasenaForm, CambioCorreoForm, DireccionClienteForm, MiPerfilForm
-=======
-from .forms import CambioContrasenaForm, CambioCorreoForm, DatosSoporteForm, DireccionClienteForm, MiPerfilForm
+from .forms import (
+    CambioContrasenaForm,
+    CambioCorreoForm,
+    DatosSoporteForm,
+    DireccionClienteForm,
+    MiPerfilForm,
+)
 from .models import DatosSoporte
->>>>>>> 1accbeac068398b756336e400d477f0de788b058
 
 
 def usuario_configurable(usuario):
