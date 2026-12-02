@@ -2,6 +2,28 @@ from django import forms
 from django.contrib.auth.forms import PasswordChangeForm
 
 from apps.cuentas.models import DireccionCliente, UsuarioPersonalizado
+from .models import DatosSoporte
+
+
+class DatosSoporteForm(forms.ModelForm):
+    class Meta:
+        model = DatosSoporte
+        fields = ('telefono', 'whatsapp', 'correo', 'horario_atencion')
+        help_texts = {
+            'telefono': 'Para República Dominicana puedes usar 10 dígitos. Para otros países incluye + y el código de país.',
+            'whatsapp': 'Usa un número con WhatsApp. Para otros países incluye + y el código de país.',
+        }
+        widgets = {
+            'telefono': forms.TextInput(attrs={'type': 'tel', 'autocomplete': 'tel'}),
+            'whatsapp': forms.TextInput(attrs={'type': 'tel'}),
+            'correo': forms.EmailInput(attrs={'autocomplete': 'email'}),
+            'horario_atencion': forms.TextInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
 
 
 class DireccionClienteForm(forms.ModelForm):

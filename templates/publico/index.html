@@ -117,6 +117,7 @@
 
         /* soporte */
         .mr-contact { display: flex; align-items: center; gap: 1rem; background: #fff; border: 2px solid var(--line); border-radius: 1rem; padding: 1rem 1.25rem; text-decoration: none; color: var(--ink); transition: all .2s; }
+        .mr-contact > span:last-child { min-width: 0; overflow-wrap: anywhere; }
         a.mr-contact:hover { border-color: var(--y); transform: translateX(4px); color: var(--ink); }
         .mr-contact small { display: block; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
         .mr-contact strong { font-weight: 700; }
@@ -377,10 +378,10 @@
                             <p>¿Dudas sobre un equipo, una reserva o una avería en obra? Escríbenos o llámanos.</p>
                         </div>
                         <div class="d-grid gap-3">
-                            <a class="mr-contact" href="tel:+18090000000"><span class="mr-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span><span><small>Teléfono</small><strong>(809) 000-0000</strong></span></a>
-                            <a class="mr-contact" href="https://wa.me/18090000000" target="_blank" rel="noopener"><span class="mr-icon"><i class="bi bi-whatsapp" aria-hidden="true"></i></span><span><small>WhatsApp</small><strong>(809) 000-0000</strong></span></a>
-                            <a class="mr-contact" href="mailto:soporte@maquirent.com"><span class="mr-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span><span><small>Correo</small><strong>soporte@maquirent.com</strong></span></a>
-                            <div class="mr-contact"><span class="mr-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><span><small>Horario de atención</small><strong>Lunes a sábado, 7:00 a. m. – 6:00 p. m.</strong></span></div>
+                            <a class="mr-contact" href="{{ soporte.telefono_url }}"><span class="mr-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span><span><small>Teléfono</small><strong>{{ soporte.telefono }}</strong></span></a>
+                            <a class="mr-contact" href="{{ soporte.whatsapp_url }}" target="_blank" rel="noopener"><span class="mr-icon"><i class="bi bi-whatsapp" aria-hidden="true"></i></span><span><small>WhatsApp</small><strong>{{ soporte.whatsapp }}</strong></span></a>
+                            <a class="mr-contact" href="{{ soporte.correo_url }}"><span class="mr-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span><span><small>Correo</small><strong>{{ soporte.correo }}</strong></span></a>
+                            <div class="mr-contact"><span class="mr-icon"><i class="bi bi-clock" aria-hidden="true"></i></span><span><small>Horario de atención</small><strong>{{ soporte.horario_atencion }}</strong></span></div>
                         </div>
                     </div>
 

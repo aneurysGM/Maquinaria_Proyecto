@@ -16,6 +16,7 @@ from django.views.generic import (
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponseRedirect
+from apps.configuraciones.models import DatosSoporte
 from .models import Categoria, Maquinaria, Unidad
 from .forms import (
     CategoriaForm,
@@ -30,6 +31,7 @@ class InicioPublicoView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['soporte'] = DatosSoporte.obtener()
         context['maquinarias_destacadas'] = Unidad.objects.select_related(
             'maquinaria__categoria', 'maquinaria__marca',
         ).prefetch_related(
