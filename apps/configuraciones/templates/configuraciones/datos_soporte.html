@@ -1,0 +1,37 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block title %}Datos de soporte{% endblock %}
+{% block page_name %}Datos de soporte{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="mb-4">
+        <a class="text-secondary" href="{% url 'configuraciones:indice' %}">Volver a configuraciones</a>
+        <h1 class="h3 fw-bold mt-3 mb-1">Datos de soporte</h1>
+        <p class="text-secondary">Actualiza los contactos y el horario de atención que se muestran en la página pública.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <form method="post" novalidate data-autosave-reset-initial>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small" id="{{ field.auto_id }}_error">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-warning fw-semibold" type="submit">Guardar datos</button>
+                            <a class="btn btn-outline-secondary" href="{% url 'configuraciones:indice' %}">Cancelar</a>
+                            <a class="btn btn-outline-primary" href="{% url 'index' %}#soporte" target="_blank" rel="noopener">Ver soporte público</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

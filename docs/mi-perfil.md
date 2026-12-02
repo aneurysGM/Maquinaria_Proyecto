@@ -5,7 +5,9 @@ cuenta. Los clientes existentes y nuevos no necesitan aprobación del
 administrador. El antiguo campo `AutorizacionCliente.puede_editar_perfil`
 permanece por compatibilidad y no condiciona este flujo.
 
-Configuraciones muestra únicamente la tarjeta **Mi perfil**. Dentro del perfil:
+Configuraciones muestra **Mi perfil** y, para el Administrador, la tarjeta
+[Datos de soporte](datos-soporte.md). El Cliente también dispone de
+**Mis direcciones**. Dentro del perfil:
 
 - Datos personales: nombre, apellido, teléfono y **Guardar datos**.
 - Cuenta: correo activo, rol, **Cambiar correo** y **Cambiar contraseña**.

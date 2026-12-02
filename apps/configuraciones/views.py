@@ -11,9 +11,14 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 
 from apps.cuentas.models import DireccionCliente, UsuarioPersonalizado, puede_editar_su_perfil
+<<<<<<< HEAD
 from apps.ventas.forms import CuentaBancariaEmpresaForm
 from apps.ventas.models import CuentaBancariaEmpresa
 from .forms import CambioContrasenaForm, CambioCorreoForm, DireccionClienteForm, MiPerfilForm
+=======
+from .forms import CambioContrasenaForm, CambioCorreoForm, DatosSoporteForm, DireccionClienteForm, MiPerfilForm
+from .models import DatosSoporte
+>>>>>>> 1accbeac068398b756336e400d477f0de788b058
 
 
 def usuario_configurable(usuario):
@@ -65,6 +70,27 @@ class CuentaBancariaView(ConfiguracionesRequiredMixin, View):
 class IndiceConfiguracionesView(ConfiguracionesRequiredMixin, View):
     def get(self, request):
         return render(request, 'configuraciones/indice.html')
+
+
+@method_decorator(never_cache, name='dispatch')
+class DatosSoporteView(ConfiguracionesRequiredMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.es_administrador:
+            raise PermissionDenied('Solo el administrador puede editar los datos de soporte.')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request):
+        return render(request, 'configuraciones/datos_soporte.html', {
+            'form': DatosSoporteForm(instance=DatosSoporte.obtener()),
+        })
+
+    def post(self, request):
+        form = DatosSoporteForm(request.POST, instance=DatosSoporte.obtener())
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Los datos de soporte se guardaron correctamente.')
+            return redirect('configuraciones:datos_soporte')
+        return render(request, 'configuraciones/datos_soporte.html', {'form': form})
 
 
 class DireccionesClienteRequiredMixin(ConfiguracionesRequiredMixin):
