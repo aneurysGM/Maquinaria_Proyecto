@@ -14,6 +14,7 @@ from .models import SolicitudAlquiler
 class SalidasProgramadasTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        """Crea los datos compartidos por las pruebas de la clase."""
         cls.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-salidas@example.com',
             rol=RolUsuario.ADMINISTRADOR,
@@ -39,10 +40,12 @@ class SalidasProgramadasTests(TestCase):
         )
 
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.client.force_login(self.admin)
         self.hoy = timezone.localdate()
 
     def crear_solicitud(self, *, inicio=None, fin=None, pagada=True):
+        """Crea una solicitud de alquiler con los datos indicados para la prueba."""
         solicitud = SolicitudAlquiler.objects.create(
             cliente=self.cliente,
             unidad=self.unidad,
@@ -76,6 +79,7 @@ class SalidasProgramadasTests(TestCase):
         return solicitud
 
     def test_muestra_solo_salidas_pagadas_cuyo_periodo_incluye_hoy(self):
+        """Comprueba que solo aparecen salidas pagadas cuyo período incluye hoy."""
         vigente = self.crear_solicitud()
         self.crear_solicitud(pagada=False)
         self.crear_solicitud(
@@ -97,6 +101,7 @@ class SalidasProgramadasTests(TestCase):
         self.assertContains(respuesta, 'Renta y depósito pagados')
 
     def test_pago_parcial_no_aparece_en_salidas_programadas(self):
+        """Comprueba que los pagos parciales no habilitan salidas programadas."""
         solicitud = self.crear_solicitud(pagada=False)
         PagoAlquiler.objects.create(
             presupuesto=solicitud.presupuesto,

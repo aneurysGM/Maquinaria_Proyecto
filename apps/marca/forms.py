@@ -16,6 +16,7 @@ class MarcaForm(forms.ModelForm):
         }
 
     def clean_nombre(self):
+        """Elimina espacios y rechaza nombres de marca duplicados sin distinguir may?sculas."""
         nombre = self.cleaned_data['nombre'].strip()
         coincidencias = Marca.objects.filter(nombre__iexact=nombre)
         if self.instance.pk:

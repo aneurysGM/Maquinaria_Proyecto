@@ -16,6 +16,7 @@ from .models import SolicitudAlquiler
 class AvisoVencimientoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        """Crea los datos compartidos por las pruebas de la clase."""
         cls.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-aviso@example.com', rol=RolUsuario.ADMINISTRADOR,
         )
@@ -50,12 +51,14 @@ class AvisoVencimientoTests(TestCase):
         )
 
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.aviso_url = reverse('alquileres:solicitud_avisar_vencimiento', args=[self.solicitud.pk])
         self.registro_url = reverse('alquileres:solicitud_registrar', args=[self.unidad.pk])
         self.lista_url = reverse('alquileres:solicitud_lista')
         self.presupuesto_url = reverse('ventas:presupuesto_detalle', args=[self.presupuesto.pk])
 
     def test_acciones_dependen_del_rol_en_lista_y_presupuesto(self):
+        """Comprueba las acciones disponibles por rol en la lista y el presupuesto."""
         for usuario, texto, ausente in (
             (self.admin, 'Enviar solicitud', 'Volver a solicitar'),
             (self.cliente, 'Volver a solicitar', 'Enviar solicitud'),
@@ -68,6 +71,7 @@ class AvisoVencimientoTests(TestCase):
                     self.assertNotContains(respuesta, ausente)
 
     def test_solo_cliente_puede_crear_solicitudes(self):
+        """Comprueba que solo los clientes pueden crear solicitudes."""
         for usuario in (self.admin, self.tecnico, self.superusuario):
             self.client.force_login(usuario)
             self.assertEqual(self.client.get(self.registro_url).status_code, 403)
@@ -79,6 +83,7 @@ class AvisoVencimientoTests(TestCase):
         self.assertEqual(self.client.get(self.registro_url).status_code, 200)
 
     def test_admin_envia_aviso_persistente_y_correo_al_cliente(self):
+        """Comprueba el aviso persistente y el correo enviados por el administrador."""
         self.client.force_login(self.admin)
         with self.captureOnCommitCallbacks(execute=True):
             respuesta = self.client.post(self.aviso_url, {'next': self.lista_url})
@@ -97,6 +102,7 @@ class AvisoVencimientoTests(TestCase):
         self.assertEqual(self.client.get(self.presupuesto_url).status_code, 404)
 
     def test_aviso_requiere_admin_post_y_csrf(self):
+        """Comprueba que el aviso requiere administrador, POST y CSRF."""
         for usuario in (self.cliente, self.otro_cliente, self.tecnico):
             self.client.force_login(usuario)
             self.assertEqual(self.client.post(self.aviso_url).status_code, 403)
@@ -110,6 +116,7 @@ class AvisoVencimientoTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
     def test_solo_se_avisa_si_esta_vencida_incluso_sin_expirar_en_bd(self):
+        """Comprueba el aviso para solicitudes vencidas incluso antes de actualizar la base de datos."""
         self.client.force_login(self.admin)
         self.solicitud.estado = 'Aprobada'
         self.solicitud.fecha_revision = timezone.now()
@@ -127,6 +134,7 @@ class AvisoVencimientoTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_solicitud_pagada_no_permite_aviso_aunque_haya_pasado_el_plazo(self):
+        """Comprueba que una solicitud pagada no admite avisos de vencimiento."""
         self.client.force_login(self.admin)
         self.solicitud.estado = 'Aprobada'
         self.solicitud.save(update_fields=['estado'])
@@ -142,12 +150,14 @@ class AvisoVencimientoTests(TestCase):
         self.assertNotContains(self.client.get(self.lista_url), 'Enviar solicitud')
 
     def test_destino_externo_no_se_acepta(self):
+        """Comprueba que se rechazan destinos externos de redirección."""
         self.client.force_login(self.admin)
         with self.captureOnCommitCallbacks(execute=True):
             respuesta = self.client.post(self.aviso_url, {'next': 'https://example.com/'})
         self.assertRedirects(respuesta, self.lista_url)
 
     def test_fallo_correo_deja_aviso_visible_y_muestra_error(self):
+        """Comprueba que el aviso persiste y se muestra el error si falla el correo."""
         self.client.force_login(self.admin)
         with self.assertLogs('apps.alquileres.notificaciones', level='ERROR'):
             with patch('apps.alquileres.notificaciones.send_mail', side_effect=OSError('SMTP')):

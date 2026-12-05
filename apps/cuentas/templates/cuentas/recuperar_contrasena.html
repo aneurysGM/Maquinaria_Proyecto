@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="h2 mb-2">Recupera tu contraseña</h1>
 <p class="text-secondary">Escribe el correo de tu cuenta. Te enviaremos un código de seis números.</p>
-<form method="post" novalidate data-autosave-ignore>
+{# Solicita el c?digo por correo sin autoguardar el dato introducido. #}<form method="post" novalidate data-autosave-ignore>
     {% csrf_token %}
     {% for error in form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endfor %}
     <div class="mb-3">

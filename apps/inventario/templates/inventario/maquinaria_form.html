@@ -23,6 +23,7 @@
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-md-5">
             
+            {# Guarda maquinaria, unidad e imágenes mediante el formulario integral. #}
             <form method="post" enctype="multipart/form-data" novalidate {% if unidad %}data-autosave-reset-initial{% endif %}>
                 {% csrf_token %}
 

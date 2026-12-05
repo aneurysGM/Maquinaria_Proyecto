@@ -7,9 +7,11 @@
     <a class="btn btn-outline-secondary mb-3" href="{% url 'alquileres:solicitud_lista' %}">Volver a solicitudes</a>
     <h1 class="h3 mb-4">Detalle de solicitud #{{ solicitud.pk }}</h1>
     <article class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-body p-4">
+        {# Reúne el resumen y las acciones disponibles para la solicitud. #}
         {% include 'alquileres/solicitud_resumen.html' with es_detalle=True %}
         {% include 'alquileres/solicitud_acciones.html' %}
     </div></article>
+    {# Muestra los comprobantes y el resultado de revisión de transferencias. #}
     {% if solicitud.presupuesto.transferencias.all %}
     <section class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
@@ -43,6 +45,7 @@
         </div>
     </section>
     {% endif %}
+    {# Presenta la dirección y la cronología de revisión, salida y retorno. #}
     {% include 'alquileres/direccion_entrega_resumen.html' %}
     <section class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
         <h2 class="h5">Revisión, salida y retorno</h2>

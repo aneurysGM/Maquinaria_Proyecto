@@ -30,6 +30,7 @@ class InicioPublicoView(TemplateView):
     template_name = 'publico/index.html'
 
     def get_context_data(self, **kwargs):
+        """Añade datos de soporte y unidades destacadas a la página pública."""
         context = super().get_context_data(**kwargs)
         context['soporte'] = DatosSoporte.obtener()
         context['maquinarias_destacadas'] = Unidad.objects.select_related(
@@ -52,6 +53,7 @@ class CatalogoPublicoView(ListView):
     context_object_name = 'maquinarias'
 
     def get_queryset(self):
+        """Filtra las unidades visibles en el catálogo público."""
         queryset = Unidad.objects.select_related(
             'maquinaria__categoria', 'maquinaria__marca',
         ).prefetch_related(
@@ -87,6 +89,7 @@ class CatalogoPublicoView(ListView):
         return queryset.order_by(ordenes.get(orden, ordenes['recientes']))
 
     def get_context_data(self, **kwargs):
+        """Añade las categorías para los filtros del catálogo."""
         context = super().get_context_data(**kwargs)
         context['categorias'] = Categoria.objects.all()
         return context
@@ -97,6 +100,7 @@ class InventarioConsultaRequiredMixin(UserPassesTestMixin):
     """Permite consultar el inventario solo a cuentas con un rol vigente."""
 
     def test_func(self):
+        """Comprueba si el usuario puede consultar maquinaria."""
         return self.request.user.puede_consultar_maquinaria
 
 
@@ -104,11 +108,13 @@ class InventarioRegistroRequiredMixin(UserPassesTestMixin):
     """Permite modificar el inventario únicamente al Administrador."""
 
     def test_func(self):
+        """Comprueba si el usuario puede registrar maquinaria."""
         return self.request.user.puede_registrar_maquinaria
 
 
 class MaquinariaImagenesMixin:
     def get_imagenes_formset(self, form=None):
+        """Construye y reutiliza el formulario de imágenes de la maquinaria."""
         if not hasattr(self, '_imagenes_formset'):
             if form is not None:
                 maquinaria = form.instance
@@ -127,6 +133,7 @@ class MaquinariaImagenesMixin:
         return self._imagenes_formset
 
     def get_context_data(self, **kwargs):
+        """Incluye el formulario de imágenes en el contexto."""
         context = super().get_context_data(**kwargs)
         context['imagenes_formset'] = self.get_imagenes_formset(
             context.get('form')
@@ -134,6 +141,7 @@ class MaquinariaImagenesMixin:
         return context
 
     def form_valid(self, form):
+        """Valida las imágenes y guarda la maquinaria junto con sus archivos."""
         imagenes_formset = self.get_imagenes_formset(form)
         if not imagenes_formset.is_valid():
             return self.form_invalid(form)
@@ -211,6 +219,7 @@ class CategoriaEditarView(LoginRequiredMixin, InventarioRegistroRequiredMixin, U
     success_url = reverse_lazy('inventario:categoria_lista')
 
     def form_valid(self, form):
+        """Guarda la categoría editada y notifica el resultado."""
         respuesta = super().form_valid(form)
         messages.success(self.request, f'La categoría «{self.object.nombre}» se actualizó correctamente.')
         return respuesta
@@ -224,11 +233,13 @@ class CategoriaEliminarView(LoginRequiredMixin, InventarioRegistroRequiredMixin,
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get_context_data(self, **kwargs):
+        """Añade el número de equipos asociados a la confirmación."""
         context = super().get_context_data(**kwargs)
         context['equipos_asociados'] = self.object.maquinarias.count()
         return context
 
     def form_valid(self, form):
+        """Intenta eliminar la categoría y comunica si tiene relaciones protegidas."""
         nombre = self.object.nombre
         try:
             with transaction.atomic():
@@ -251,6 +262,7 @@ class MaquinariaListaView(LoginRequiredMixin, InventarioConsultaRequiredMixin, L
     context_object_name = 'unidades'
     
     def get_queryset(self):
+        """Obtiene y filtra las unidades del inventario con sus relaciones."""
         # Traemos la unidad junto con los datos de su maquinaria base
         queryset = Unidad.objects.select_related(
             'maquinaria__categoria', 'maquinaria__marca',
@@ -288,6 +300,7 @@ class MaquinariaListaView(LoginRequiredMixin, InventarioConsultaRequiredMixin, L
         return queryset
 
     def get_context_data(self, **kwargs):
+        """Añade categorías y estados para los filtros del inventario."""
         context = super().get_context_data(**kwargs)
         # Pasamos las categorías y los estados disponibles al template para poblar los selectores
         context['categorias'] = Categoria.objects.all()
@@ -307,6 +320,7 @@ class MaquinariaCrearView(
     success_url = reverse_lazy('inventario:maquinaria_lista')
 
     def get_form_kwargs(self):
+        """Obtiene los argumentos del formulario para crear una unidad nueva."""
         kwargs = super().get_form_kwargs()
         # En la creación no pasamos ninguna instancia de unidad
         return kwargs
@@ -324,6 +338,7 @@ class MaquinariaEditarView(
     pk_url_kwarg = 'unidad_id' # Usaremos el ID de la unidad en la URL
 
     def get_object(self, queryset=None):
+        """Busca la unidad activa y su maquinaria activa para editarlas."""
         return get_object_or_404(
             Unidad.objects.select_related('maquinaria').filter(
                 activo=True,
@@ -333,6 +348,7 @@ class MaquinariaEditarView(
         )
 
     def get_form_kwargs(self):
+        """Pasa la unidad al formulario integral en lugar de la instancia habitual."""
         kwargs = super().get_form_kwargs()
         # Le pasamos la unidad al form en lugar de 'instance' (como pide nuestro form personalizado)
         kwargs.pop('instance', None)
@@ -340,6 +356,7 @@ class MaquinariaEditarView(
         return kwargs
 
     def get_context_data(self, **kwargs):
+        """Incluye la unidad editada en el contexto."""
         context = super().get_context_data(**kwargs)
         context['unidad'] = self.object
         return context
@@ -351,6 +368,7 @@ class MaquinariaDetalleView(DetailView):
     pk_url_kwarg = 'unidad_id' # Coincide con el <int:unidad_id> de la URL
 
     def get_object(self, queryset=None):
+        """Obtiene la unidad y las relaciones necesarias para su ficha."""
         # Optimizamos trayendo la unidad, su maquinaria y la categoría en una sola consulta
         unidades = Unidad.objects.select_related(
             'maquinaria__categoria', 'maquinaria__marca',
@@ -369,6 +387,7 @@ class MaquinariaDetalleView(DetailView):
         return get_object_or_404(unidades, pk=self.kwargs.get(self.pk_url_kwarg))
 
     def get_context_data(self, **kwargs):
+        """Prepara comentarios e historiales visibles según el usuario."""
         context = super().get_context_data(**kwargs)
         usuario = self.request.user
         context['comentario_form'] = kwargs.get(
@@ -437,6 +456,7 @@ class MaquinariaDetalleView(DetailView):
         return context
 
     def post(self, request, *args, **kwargs):
+        """Valida y registra un comentario de un cliente sobre la maquinaria."""
         self.object = self.get_object()
         if not request.user.is_authenticated or not request.user.es_cliente:
             raise PermissionDenied(
@@ -461,6 +481,7 @@ class MaquinariaEliminarView(LoginRequiredMixin, InventarioRegistroRequiredMixin
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get(self, request, unidad_id):
+        """Presenta la confirmación de retiro de una unidad activa."""
         unidad = get_object_or_404(
             Unidad.objects.select_related('maquinaria__categoria'),
             pk=unidad_id,
@@ -481,6 +502,7 @@ class MaquinariaEliminarView(LoginRequiredMixin, InventarioRegistroRequiredMixin
 
     @transaction.atomic
     def post(self, request, unidad_id):
+        """Procesa el retiro de la maquinaria y sus unidades activas."""
         unidad = get_object_or_404(
             Unidad.objects.select_for_update().select_related('maquinaria'),
             pk=unidad_id,

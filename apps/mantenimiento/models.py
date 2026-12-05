@@ -87,6 +87,7 @@ class Mantenimiento(models.Model):
         )
 
     def clean(self):
+        """Valida los datos requeridos al registrar un mantenimiento."""
         super().clean()
         if self._state.adding:
             errores = {}
@@ -98,10 +99,12 @@ class Mantenimiento(models.Model):
                 raise ValidationError(errores)
 
     def __str__(self):
+        """Identifica el mantenimiento por unidad, fecha y tipo."""
         return f'{self.unidad} · {self.fecha} · {self.tipo}'
 
     @property
     def horas_mano_obra_total(self):
+        """Suma las horas registradas, reutilizando los datos precargados si existen."""
         registros_prefetch = getattr(self, '_prefetched_objects_cache', {}).get(
             'registros_trabajo',
         )

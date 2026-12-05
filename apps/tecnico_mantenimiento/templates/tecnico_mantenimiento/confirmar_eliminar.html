@@ -26,6 +26,7 @@
     ¿Confirmas que deseas eliminar esta cuenta técnica? Esta acción no se puede deshacer.
     {% endif %}
 {% endblock %}
+{# Bloquea la confirmación para cuentas privilegiadas o con historial asociado. #}
 {% block confirmacion_acciones %}
     {% if tecnico.is_superuser or tecnico.is_staff or tiene_maquinarias %}
     <div class="delete-actions">

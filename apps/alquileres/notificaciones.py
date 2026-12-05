@@ -24,10 +24,12 @@ ESTILOS_ETIQUETA = {
 
 
 def _nombre_cliente(cliente):
+    """Devuelve el nombre completo del cliente o su correo si no tiene nombre."""
     return cliente.get_full_name().strip() or cliente.email
 
 
 def _url_mis_alquileres(request):
+    """Construye la URL absoluta de los alquileres cuando existe una solicitud web."""
     if request is None:
         return None
     try:
@@ -48,6 +50,7 @@ def _renderizar_html(
     cta_texto='Ver en Mis alquileres',
     tipo='recibida',
 ):
+    """Renderiza el correo de alquiler con el estilo y los datos del aviso."""
     etiqueta, badge_bg, badge_color = ESTILOS_ETIQUETA.get(
         tipo, ('Aviso', '#ffc107', '#111111')
     )
@@ -70,6 +73,7 @@ def _renderizar_html(
 
 
 def _enviar_correo(request, destinatario, asunto, contenido, *, html_contenido=None):
+    """Envía el correo de notificación y registra los errores de envío."""
     if not destinatario:
         logger.error('No se pudo enviar el aviso de alquiler: el cliente no tiene correo.')
         if request is not None:
@@ -97,6 +101,7 @@ def _enviar_correo(request, destinatario, asunto, contenido, *, html_contenido=N
 
 
 def notificar_indisponibilidad(solicitud, motivo, *, request=None):
+    """Notifica al cliente que la unidad solicitada no está disponible."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -133,6 +138,7 @@ def notificar_indisponibilidad(solicitud, motivo, *, request=None):
 
 
 def notificar_solicitud_recibida(solicitud, *, request=None):
+    """Confirma por correo al cliente la recepción de su solicitud."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -165,6 +171,7 @@ def notificar_solicitud_recibida(solicitud, *, request=None):
 
 
 def notificar_reprogramacion(solicitud, *, request=None):
+    """Notifica al cliente la reprogramación de su solicitud."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -205,6 +212,7 @@ def notificar_reprogramacion(solicitud, *, request=None):
 
 
 def notificar_vencimiento(solicitud, enlace, *, request=None):
+    """Envía al cliente un aviso de vencimiento del plazo de pago."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -238,6 +246,7 @@ def notificar_vencimiento(solicitud, enlace, *, request=None):
 
 
 def notificar_cancelacion_mantenimiento(solicitud, *, request=None):
+    """Comunica la cancelación del alquiler por mantenimiento."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -272,6 +281,7 @@ def notificar_cancelacion_mantenimiento(solicitud, *, request=None):
 
 
 def notificar_atraso_devolucion(solicitud, *, request=None):
+    """Informa al cliente del atraso en la devolución de la unidad."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -309,6 +319,7 @@ def notificar_atraso_devolucion(solicitud, *, request=None):
 
 
 def notificar_solicitud_aprobada(solicitud, *, request=None):
+    """Comunica al cliente la aprobación y los pasos siguientes de su solicitud."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)
@@ -350,6 +361,7 @@ def notificar_solicitud_aprobada(solicitud, *, request=None):
 
 
 def notificar_solicitud_rechazada(solicitud, *, request=None):
+    """Comunica al cliente el rechazo y su motivo."""
     cliente = solicitud.cliente
     maquinaria = solicitud.unidad.maquinaria
     nombre = _nombre_cliente(cliente)

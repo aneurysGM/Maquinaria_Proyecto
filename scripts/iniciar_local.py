@@ -7,6 +7,7 @@ import subprocess
 
 
 def main():
+    """Inicia el servidor local con DEBUG y devuelve su código de salida."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--noreload', action='store_true', help='Desactivar la recarga automatica')
     args = parser.parse_args()

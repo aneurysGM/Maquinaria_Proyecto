@@ -38,12 +38,14 @@ from .reservas import (
 
 
 def dias_del_plan(plan, cantidad):
+    """Convierte la cantidad de períodos del plan en días de alquiler."""
     dias_por_plan = {'diario': 1, 'semanal': 7, 'mensual': 30}
     return max(dias_por_plan[plan] * cantidad, 1)
 
 
 def bloquear_movimiento(solicitud_id):
     # La subconsulta evita una lectura previa al bloqueo de escritura en SQLite.
+    """Bloquea la unidad y la solicitud antes de procesar un movimiento."""
     referencia = SolicitudAlquiler.objects.filter(pk=solicitud_id).values('unidad_id')
     try:
         unidad = bloquear_unidad(pk__in=referencia)
@@ -60,6 +62,7 @@ def movimiento_atomico(vista):
     """Revierte todo el movimiento antes de comunicar un error de guardado."""
     @wraps(vista)
     def ejecutar(request, *args, **kwargs):
+        """Ejecuta la vista atómicamente y comunica los errores de validación."""
         try:
             with transaction.atomic():
                 return vista(request, *args, **kwargs)
@@ -72,10 +75,12 @@ def movimiento_atomico(vista):
 
 
 def unidad_disponible(unidad):
+    """Indica si la unidad y su maquinaria están activas y admiten reservas."""
     return unidad.activo and unidad.maquinaria.activo and unidad.estado in ('Disponible', 'Alquilado')
 
 
 def solicitudes_consultables(usuario):
+    """Obtiene las solicitudes visibles para el usuario según sus permisos."""
     permisos = permisos_panel(usuario)
     solicitudes = SolicitudAlquiler.objects.select_related(
         'unidad__maquinaria', 'cliente', 'revisado_por',
@@ -93,6 +98,7 @@ def solicitudes_consultables(usuario):
 
 
 def filtrar_solicitudes(solicitudes, datos):
+    """Aplica los filtros de búsqueda, estado y fechas a las solicitudes."""
     consulta = datos['q']
     codigo_exacto = datos.get('codigo_exacto', '')
     if codigo_exacto and codigo_exacto.casefold() == consulta.casefold():
@@ -272,6 +278,7 @@ def solicitud_lista(request):
 @login_required(login_url='cuentas:login')
 @require_safe
 def solicitud_detalle(request, solicitud_id):
+    """Muestra el detalle de una solicitud visible para el usuario."""
     solicitud = get_object_or_404(solicitudes_consultables(request.user), pk=solicitud_id)
     return render(
         request,
@@ -284,6 +291,7 @@ def solicitud_detalle(request, solicitud_id):
 @require_POST
 @movimiento_atomico
 def solicitud_avisar_vencimiento(request, solicitud_id):
+    """Permite al administrador registrar y enviar un aviso de pago vencido."""
     if not permisos_panel(request.user).get('es_administrador'):
         raise PermissionDenied('Solo el administrador puede enviar este aviso.')
 
@@ -311,6 +319,7 @@ def solicitud_avisar_vencimiento(request, solicitud_id):
 @login_required(login_url='cuentas:login')
 @require_http_methods(['GET', 'POST'])
 def solicitud_direccion_entrega(request, solicitud_id):
+    """Permite al cliente confirmar una dirección para la entrega pendiente."""
     if not permisos_panel(request.user).get('es_cliente') or request.user.es_administrador:
         raise PermissionDenied('Solo el cliente titular puede confirmar la dirección de entrega.')
     solicitud = get_object_or_404(solicitudes_consultables(request.user), pk=solicitud_id)
@@ -369,6 +378,7 @@ def solicitud_direccion_entrega(request, solicitud_id):
 @login_required(login_url='cuentas:login')
 @require_safe
 def entrega_lista(request):
+    """Muestra al administrador las salidas y devoluciones filtradas por estado."""
     if not permisos_panel(request.user).get('es_administrador'):
         raise PermissionDenied
     estado = request.GET.get('estado', 'programadas')
@@ -486,6 +496,7 @@ def solicitud_resolver(request, solicitud_id):
 @login_required(login_url='cuentas:login')
 @movimiento_atomico
 def solicitud_responder_disponibilidad(request, solicitud_id):
+    """Procesa la respuesta del cliente ante un aviso de disponibilidad."""
     if not request.user.es_cliente:
         raise PermissionDenied('Solo el cliente titular puede responder este aviso.')
     if request.method != 'POST':
@@ -581,6 +592,7 @@ def solicitud_responder_disponibilidad(request, solicitud_id):
 @login_required(login_url='cuentas:login')
 @movimiento_atomico
 def solicitud_registrar_salida(request, solicitud_id):
+    """Registra la entrega de la unidad tras comprobar sus condiciones."""
     if not permisos_panel(request.user).get('es_administrador'):
         raise PermissionDenied('Solo los administradores pueden registrar entregas.')
     if request.method != 'POST':
@@ -634,6 +646,7 @@ def solicitud_registrar_salida(request, solicitud_id):
 @login_required(login_url='cuentas:login')
 @movimiento_atomico
 def solicitud_registrar_retorno(request, solicitud_id):
+    """Registra la devolución de la unidad y actualiza el alquiler."""
     if not permisos_panel(request.user).get('es_administrador'):
         raise PermissionDenied(
             'Solo los administradores pueden registrar devoluciones.'

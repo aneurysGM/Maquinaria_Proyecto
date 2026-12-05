@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="h2 mb-2">Verifica tu correo</h1>
 <p class="text-secondary">Ingresa el código de seis números que recibiste. Tiene una duración de 15 minutos.</p>
-<form method="post" novalidate data-autosave-ignore>
+{# Verifica el c?digo recibido sin autoguardarlo y muestra los errores. #}<form method="post" novalidate data-autosave-ignore>
     {% csrf_token %}
     <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.codigo.id_for_label }}">{{ form.codigo.label }}</label>

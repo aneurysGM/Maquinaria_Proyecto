@@ -4,7 +4,7 @@
 {% block content %}
 <h1 class="h2 mb-2">Crea una nueva contraseña</h1>
 <p class="text-secondary">Elige una contraseña segura que no hayas usado antes.</p>
-<form method="post" novalidate data-autosave-ignore>
+{# Permite establecer una contrase?a nueva sin autoguardar los campos sensibles. #}<form method="post" novalidate data-autosave-ignore>
     {% csrf_token %}
     {% for field in form %}
     <div class="mb-3">

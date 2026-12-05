@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 def redondear_numericos(apps, schema_editor):
+    """Redondea horas y cantidades de órdenes a enteros antes de cambiar campos."""
     campos = {
         'RegistroTrabajo': ('horas',),
         'Repuesto': ('existencia',),

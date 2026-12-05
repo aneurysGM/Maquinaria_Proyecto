@@ -19,6 +19,7 @@
         </div>
     </div>
 
+    {# Filtra las órdenes y permite alternar la consulta del historial. #}
     <form method="get" class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body d-flex flex-wrap gap-2">
             <label class="visually-hidden" for="buscar-orden">Buscar orden, código o serie</label>
@@ -38,6 +39,7 @@
         <div class="card-header bg-white border-0 pt-4 px-4">
             <h2 class="h5 fw-bold mb-0">Preventivos programados</h2>
         </div>
+        {# La misma tabla presenta por separado preventivos y correctivos. #}
         {% include 'ordenes_trabajo/tabla_ordenes.html' with ordenes=preventivos %}
     </section>
     <section class="card border-0 shadow-sm rounded-4">

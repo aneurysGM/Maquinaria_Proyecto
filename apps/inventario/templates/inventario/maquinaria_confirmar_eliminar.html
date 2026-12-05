@@ -22,6 +22,7 @@
         <dd>{{ unidad.maquinaria.categoria.nombre }}</dd>
     </div>
 {% endblock %}
+{# Advierte que el retiro afecta a todas las unidades y conserva el historial. #}
 {% block confirmacion_aviso %}¿Confirmas que deseas retirar esta maquinaria del inventario? Sus registros se conservarán y podrá reactivarse con el mismo código. Se retirarán todas las unidades de esta maquinaria.{% endblock %}
 {% block confirmacion_cancelar %}<a href="{{ cancelar_url }}" class="delete-action delete-action-cancel">Cancelar</a>{% endblock %}
 {% block confirmacion_boton %}Confirmar retiro{% endblock %}

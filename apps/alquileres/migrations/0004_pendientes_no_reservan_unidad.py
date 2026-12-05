@@ -2,6 +2,7 @@ from django.db import migrations
 
 
 def liberar_unidades_solo_pendientes(apps, schema_editor):
+    """Libera unidades reservadas únicamente por solicitudes pendientes."""
     SolicitudAlquiler = apps.get_model('alquileres', 'SolicitudAlquiler')
     Unidad = apps.get_model('inventario', 'Unidad')
     alias = schema_editor.connection.alias

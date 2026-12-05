@@ -11,6 +11,7 @@ from .models import SolicitudAlquiler
 
 class DepositoGarantiaManualTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.cliente = UsuarioPersonalizado.objects.create_user(
             email='deposito@example.com',
             password='pass',
@@ -34,6 +35,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.client.force_login(self.cliente)
 
     def test_deposito_no_cambia_al_modificar_costo_o_guardar_otro_campo(self):
+        """Comprueba que el depósito no cambia al modificar otros campos o el costo."""
         self.maquinaria.refresh_from_db()
         self.assertEqual(self.maquinaria.deposito_garantia, 12345)
         self.maquinaria.costo_adquisicion = 100000
@@ -45,6 +47,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.assertEqual(self.maquinaria.deposito_garantia, 12345)
 
     def test_formulario_inicia_con_un_plan_y_flechas_de_calendario(self):
+        """Comprueba el plan inicial y la navegación del calendario."""
         respuesta = self.client.get(
             reverse('alquileres:solicitud_registrar', args=[self.unidad.pk]),
         )
@@ -57,6 +60,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.assertContains(respuesta, 'aria-label="Mes siguiente">&#8594;</button>')
 
     def test_plan_proporcionado_en_url_se_mantiene(self):
+        """Comprueba que se conserva el plan indicado en la URL."""
         respuesta = self.client.get(
             reverse('alquileres:solicitud_registrar', args=[self.unidad.pk]),
             {'plan': 'semanal'},
@@ -65,6 +69,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.assertEqual(respuesta.context['form']['cantidad'].value(), 1)
 
     def test_solicitud_requiere_seleccionar_plan(self):
+        """Comprueba que la solicitud exige seleccionar un plan."""
         respuesta = self.client.post(
             reverse('alquileres:solicitud_registrar', args=[self.unidad.pk]),
             {'fecha_inicio': (timezone.localdate() + timedelta(days=1)).isoformat(),
@@ -74,6 +79,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.assertFalse(SolicitudAlquiler.objects.exists())
 
     def test_cantidad_elegida_se_conserva_si_hay_error(self):
+        """Comprueba que la cantidad elegida se conserva ante errores."""
         respuesta = self.client.post(
             reverse('alquileres:solicitud_registrar', args=[self.unidad.pk]),
             {'fecha_inicio': '', 'plan': 'semanal', 'cantidad': '3'},
@@ -83,6 +89,7 @@ class DepositoGarantiaManualTests(TestCase):
         self.assertContains(respuesta, 'data-preserve-values')
 
     def test_solicitud_conserva_deposito_manual_sin_importar_duracion(self):
+        """Comprueba que el depósito manual se conserva para cualquier duración."""
         fecha_inicio = timezone.localdate() + timedelta(days=1)
         pagina = self.client.get(
             reverse('alquileres:solicitud_registrar', args=[self.unidad.pk]),

@@ -16,6 +16,7 @@ class AdministradorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     login_url = 'cuentas:login'
 
     def test_func(self):
+        """Comprueba que el usuario sea administrador."""
         return self.request.user.es_administrador
 
 
@@ -26,6 +27,7 @@ class ClienteListaView(AdministradorRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        """Filtra clientes por estado y b?squeda y los ordena por nombre."""
         clientes = UsuarioPersonalizado.objects.filter(
             rol=RolUsuario.CLIENTE
         )
@@ -54,9 +56,11 @@ class ClienteDetalleView(AdministradorRequiredMixin, DetailView):
     context_object_name = 'cliente'
 
     def get_queryset(self):
+        """Restringe el detalle a usuarios con rol de cliente."""
         return UsuarioPersonalizado.objects.filter(rol=RolUsuario.CLIENTE)
 
     def get_context_data(self, **kwargs):
+        """A?ade el historial de alquileres y los indicadores de mora del cliente."""
         context = super().get_context_data(**kwargs)
         context['solicitudes'] = SolicitudAlquiler.objects.filter(
             cliente=self.object
@@ -92,6 +96,7 @@ class ClienteDetalleView(AdministradorRequiredMixin, DetailView):
 
 @require_POST
 def cliente_cambiar_estado(request, pk):
+    """Permite al administrador activar o inactivar un cliente y notifica la inactivaci?n."""
     if not request.user.is_authenticated or not request.user.es_administrador:
         raise PermissionDenied('Solo los administradores pueden cambiar el estado de clientes.')
 

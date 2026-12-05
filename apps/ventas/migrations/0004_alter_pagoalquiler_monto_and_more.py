@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def redondear_numericos(apps, schema_editor):
+    """Redondea importes históricos antes de convertirlos a campos enteros."""
     PresupuestoAlquiler = apps.get_model('ventas', 'PresupuestoAlquiler')
     modelos_monto = (
         apps.get_model('ventas', 'PagoAlquiler'),

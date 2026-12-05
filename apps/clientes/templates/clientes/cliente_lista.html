@@ -135,7 +135,7 @@
     </section>
 
     <!-- FILTROS -->
-    <form method="get" class="card mr-filter shadow-sm mb-4">
+    {# Filtra clientes por texto y estado conservando los criterios enviados. #}<form method="get" class="card mr-filter shadow-sm mb-4">
         <div class="card-body">
             <div class="row g-3 align-items-end">
                 <div class="col-md-7">
@@ -173,7 +173,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for cliente in clientes %}
+                    {# Lista el estado de cada cuenta y enlaza su historial; informa si no hay resultados. #}{% for cliente in clientes %}
                     <tr>
                         <td class="ps-3">
                             <div class="d-flex align-items-center gap-3">
@@ -215,7 +215,7 @@
     </div>
 
     <!-- PAGINACIÓN -->
-    {% if is_paginated %}
+    {# Mantiene los filtros al navegar entre p?ginas. #}{% if is_paginated %}
     <nav class="mt-4" aria-label="Paginación de clientes">
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}

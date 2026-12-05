@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 def redondear_numericos(apps, schema_editor):
+    """Redondea importes y lecturas de maquinaria a enteros antes de cambiar campos."""
     Maquinaria = apps.get_model('inventario', 'Maquinaria')
     Unidad = apps.get_model('inventario', 'Unidad')
 

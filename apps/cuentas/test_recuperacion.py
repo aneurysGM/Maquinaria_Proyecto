@@ -17,6 +17,7 @@ from .models import CodigoRecuperacion, RolUsuario, UsuarioPersonalizado
 )
 class RecuperacionContrasenaTests(TestCase):
     def setUp(self):
+        """Crea usuarios de cada rol y prepara las rutas de recuperaci?n."""
         self.usuarios = [
             UsuarioPersonalizado.objects.create_user(
                 email=f'usuario-{indice}-recuperacion@example.com',
@@ -36,6 +37,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.nueva_url = reverse('cuentas:nueva_contrasena')
 
     def solicitar_codigo(self, usuario):
+        """Solicita un c?digo y devuelve el registro y el c?digo recibido por correo."""
         respuesta = self.client.post(self.solicitar_url, {'email': usuario.email})
         self.assertRedirects(
             respuesta,
@@ -47,6 +49,7 @@ class RecuperacionContrasenaTests(TestCase):
         return recuperacion, codigo
 
     def test_flujo_funciona_para_cualquier_rol_y_codigo_es_de_un_solo_uso(self):
+        """Comprueba la recuperaci?n para cada rol y el uso ?nico del c?digo."""
         for usuario in self.usuarios:
             with self.subTest(rol=usuario.rol):
                 mail.outbox.clear()
@@ -77,6 +80,7 @@ class RecuperacionContrasenaTests(TestCase):
                 )
 
     def test_correo_desconocido_no_revela_si_la_cuenta_existe(self):
+        """Comprueba que un correo desconocido no revele la existencia de cuentas."""
         respuesta = self.client.post(
             self.solicitar_url,
             {'email': 'no-registrado@example.com'},
@@ -98,6 +102,7 @@ class RecuperacionContrasenaTests(TestCase):
         )
 
     def test_codigo_incorrecto_agota_los_intentos(self):
+        """Comprueba que los intentos incorrectos invaliden el c?digo."""
         _, _ = self.solicitar_codigo(self.usuarios[1])
 
         for numero in range(CodigoRecuperacion.MAXIMO_INTENTOS):
@@ -112,6 +117,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.assertEqual(respuesta.status_code, 400)
 
     def test_codigo_expirado_no_permite_cambiar_contrasena(self):
+        """Comprueba que un c?digo vencido no habilite el cambio de contrase?a."""
         recuperacion, codigo = self.solicitar_codigo(self.usuarios[1])
         recuperacion.expira_en = timezone.now() - timedelta(seconds=1)
         recuperacion.save(update_fields=['expira_en'])
@@ -122,6 +128,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.assertNotIn('recuperacion_contrasena_verificado', self.client.session)
 
     def test_enlace_de_recuperacion_aparece_en_login(self):
+        """Comprueba que el inicio de sesi?n incluya el enlace de recuperaci?n."""
         self.assertContains(
             self.client.get(reverse('cuentas:login')),
             reverse('cuentas:recuperar_contrasena'),
@@ -132,6 +139,7 @@ class RecuperacionContrasenaTests(TestCase):
         EMAIL_HOST_PASSWORD='',
     )
     def test_smtp_sin_configurar_informa_el_error_sin_revelar_la_cuenta(self):
+        """Comprueba el aviso de SMTP sin configurar para correos conocidos y desconocidos."""
         for correo in (self.usuarios[0].email, 'no-registrado@example.com'):
             with self.subTest(correo=correo):
                 respuesta = self.client.post(self.solicitar_url, {'email': correo})
@@ -143,6 +151,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.assertFalse(CodigoRecuperacion.objects.exists())
 
     def test_error_smtp_invalida_el_codigo_y_muestra_aviso_generico(self):
+        """Comprueba que un fallo de env?o invalide el c?digo y muestre un aviso gen?rico."""
         with patch(
             'apps.cuentas.correos.send_mail',
             side_effect=smtplib.SMTPException('error de prueba'),
@@ -157,6 +166,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.assertEqual(self.client.session['recuperacion_contrasena_id'], 0)
 
     def test_aviso_generico_tambien_aparece_para_correo_desconocido(self):
+        """Comprueba el aviso gen?rico para un correo no registrado."""
         respuesta = self.client.post(
             self.solicitar_url,
             {'email': 'no-registrado@example.com'},
@@ -165,6 +175,7 @@ class RecuperacionContrasenaTests(TestCase):
         self.assertContains(respuesta, 'Si no recibes el código')
 
     def test_solicitud_repetida_conserva_el_codigo_anterior(self):
+        """Comprueba que una solicitud inmediata reutilice el c?digo anterior."""
         usuario = self.usuarios[2]
         recuperacion, codigo = self.solicitar_codigo(usuario)
 

@@ -13,7 +13,7 @@
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold mb-3">Datos personales</h2>
-                    <form method="post" novalidate data-autosave-reset-initial>
+                    {# Edita los datos personales y muestra los errores conservando los valores iniciales. #}<form method="post" novalidate data-autosave-reset-initial>
                         {% csrf_token %}
                         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
                         {% for field in form %}
@@ -31,7 +31,7 @@
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-4">
-                    <h2 class="h5 fw-bold mb-3">Cuenta</h2>
+                    {# Presenta el rol y, para t?cnicos, su especialidad y disponibilidad junto a las opciones de cuenta. #}<h2 class="h5 fw-bold mb-3">Cuenta</h2>
                     <dl>
                         <dt>Correo electrónico</dt><dd class="text-break">{{ perfil.email }}</dd>
                         <dt>Rol</dt><dd>{% if perfil.es_administrador %}Administrador{% else %}{{ perfil.get_rol_display }}{% endif %}</dd>

@@ -40,6 +40,7 @@ REPORTES = {
 
 
 def nombre_usuario(usuario):
+    """Muestra el nombre y correo, o indica que el usuario no está registrado."""
     if usuario is None:
         return 'No registrado (registro anterior)'
     nombre = usuario.get_full_name()
@@ -47,14 +48,17 @@ def nombre_usuario(usuario):
 
 
 def nombre_unidad(unidad):
+    """Identifica una unidad por código, nombre, serie e identificador."""
     return f'{unidad.codigo} · {unidad.nombre} · Serie: {unidad.numero_serie} · #{unidad.pk}'
 
 
 def fecha_movimiento(fecha):
+    """Convierte la fecha a la zona de Santo Domingo si existe."""
     return timezone.localtime(fecha, ZONA) if fecha else None
 
 
 def construir_reporte(tipo, datos):
+    """Construye encabezados y filas filtradas, con total de mantenimiento opcional."""
     total = None
     if tipo == 'maquinaria':
         registros = Unidad.objects.select_related('maquinaria').order_by('maquinaria__codigo', 'numero_serie', 'id')
@@ -121,6 +125,7 @@ def construir_reporte(tipo, datos):
 @require_GET
 @never_cache
 def indice(request):
+    """Muestra los reportes disponibles a usuarios autorizados."""
     if not puede_ver_reportes(request.user):
         raise PermissionDenied
     return render(request, 'reportes/reportes_indice.html', {'reportes': REPORTES})
@@ -130,6 +135,7 @@ def indice(request):
 @require_GET
 @never_cache
 def reporte(request, tipo):
+    """Valida filtros y presenta el reporte o lo descarga en Excel."""
     if not puede_ver_reportes(request.user):
         raise PermissionDenied
     configuracion = REPORTES.get(tipo)

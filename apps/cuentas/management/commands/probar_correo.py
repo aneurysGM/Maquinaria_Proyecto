@@ -9,9 +9,11 @@ class Command(BaseCommand):
     help = 'Verifica SMTP enviando un correo de prueba a la dirección indicada.'
 
     def add_arguments(self, parser):
+        """A?ade el destinatario obligatorio del correo de prueba."""
         parser.add_argument('destinatario')
 
     def handle(self, *args, **options):
+        """Valida la configuraci?n y env?a un correo de prueba o informa el error."""
         destinatario = options['destinatario'].strip()
         try:
             validate_email(destinatario)

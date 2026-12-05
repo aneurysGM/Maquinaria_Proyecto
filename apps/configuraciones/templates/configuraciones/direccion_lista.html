@@ -9,7 +9,7 @@
         <a class="btn btn-primary" href="{% url 'configuraciones:direccion_agregar' %}">Agregar dirección</a>
     </div>
     <div class="row g-3">
-        {% for direccion in direcciones %}
+        {# Lista direcciones con acciones de edici?n y eliminaci?n, o muestra el estado vac?o. #}{% for direccion in direcciones %}
         <div class="col-12 col-lg-6"><article class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4">
             <h2 class="h5 fw-bold">{{ direccion.nombre }}</h2>
             <p class="text-break">{{ direccion.direccion|linebreaksbr }}</p>

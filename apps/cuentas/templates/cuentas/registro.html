@@ -148,7 +148,7 @@
                 <h1>Crear cuenta</h1>
                 <p class="mr-sub mb-4">Completa tus datos para registrarte.</p>
 
-                {% if es_primer_usuario %}
+                {# Advierte que el primer registro recibe el rol de administrador. #}{% if es_primer_usuario %}
                 <div class="alert mr-alert mr-alert-admin d-flex gap-2 align-items-center py-2 px-3 mb-4 small" role="alert">
                     <i class="bi bi-shield-lock-fill fs-5" aria-hidden="true"></i>
                     <div>
@@ -169,7 +169,7 @@
                 </div>
                 {% endif %}
 
-                <form method="post" id="mrRegistro">
+                {# Recoge los datos del registro y muestra ayudas y errores de cada campo. #}<form method="post" id="mrRegistro">
                     {% csrf_token %}
 
                     <!-- Fila de Bootstrap para organizar los campos en dos columnas -->

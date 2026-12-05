@@ -2,6 +2,7 @@ from django.db import migrations
 
 
 def cargar_especialidades(apps, schema_editor):
+    """Incorpora al catálogo las especialidades básicas y las de usuarios existentes."""
     Especialidad = apps.get_model('tecnico_mantenimiento', 'EspecialidadTecnica')
     Usuario = apps.get_model('cuentas', 'UsuarioPersonalizado')
     alias = schema_editor.connection.alias

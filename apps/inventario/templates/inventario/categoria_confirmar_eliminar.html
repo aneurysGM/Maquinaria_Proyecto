@@ -30,6 +30,7 @@
     ¿Confirmas que deseas eliminar la categoría «{{ categoria.nombre }}»? Esta acción no se puede deshacer.
     {% endif %}
 {% endblock %}
+{# Impide confirmar la eliminación mientras existan equipos asociados. #}
 {% block confirmacion_acciones %}
     {% if equipos_asociados %}
     <div class="delete-actions">

@@ -74,6 +74,7 @@
 <div class="container-fluid px-0 mr-dash">
 
     {# ───────── Encabezado con acciones rápidas ───────── #}
+    {# Los accesos principales dependen de los permisos del usuario. #}
     <section class="mr-hero p-4 p-lg-5 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index:1;">
             <div>
@@ -103,6 +104,7 @@
         </div>
     </section>
 
+    {# El administrador ve indicadores y tareas pendientes de atención. #}
     {% if es_administrador %}
     {# ───────── Indicadores clave ───────── #}
     <div class="row g-3 mb-4">
@@ -156,6 +158,7 @@
     <div class="row g-4 mb-4">
         {# ───────── Requiere atención ───────── #}
         <div class="col-lg-8">
+            {# Las pestañas reúnen solicitudes, mantenimientos y pagos pendientes. #}
             <section class="mr-panel h-100" aria-labelledby="attn-title">
                 <h2 class="h5 mr-title" id="attn-title">Requiere tu atención</h2>
 
@@ -282,6 +285,7 @@
     </div>
 
     {# ───────── Maquinaria disponible (tabla para administración) ───────── #}
+    {# La tabla resume unidades disponibles y enlaza a su detalle. #}
     <section class="mr-panel" aria-labelledby="available-machinery-title">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h5 mr-title mb-0" id="available-machinery-title">Maquinaria disponible en tu inventario</h2>
@@ -330,6 +334,7 @@
         </div>
     </section>
 
+    {# Los clientes ven las unidades disponibles o un aviso si no hay ninguna. #}
     {% elif es_cliente %}
     {# ───────── Vista de cliente: catálogo en tarjetas ───────── #}
     <section aria-labelledby="available-machinery-title">

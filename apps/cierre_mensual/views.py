@@ -18,11 +18,13 @@ from .servicios import cerrar_periodo
 
 
 def _verificar_administrador(request):
+    """Rechaza el acceso al historial de cierres a usuarios no administradores."""
     if not request.user.es_administrador:
         raise PermissionDenied('Solo los administradores pueden consultar cierres.')
 
 
 def _obtener_mes(anio, mes):
+    """Valida el año y mes y busca su resumen en los meses disponibles."""
     if not 1 <= anio <= 9998 or not 1 <= mes <= 12:
         raise Http404
     try:
@@ -42,6 +44,7 @@ def _obtener_mes(anio, mes):
 @login_required(login_url='cuentas:login')
 @never_cache
 def historial_mensual(request):
+    """Muestra al administrador el historial mensual de pagos."""
     _verificar_administrador(request)
     return render(request, 'cierre_mensual/historial.html', {
         'meses': meses_disponibles(),
@@ -51,6 +54,7 @@ def historial_mensual(request):
 @login_required(login_url='cuentas:login')
 @never_cache
 def detalle_mes(request, anio, mes):
+    """Muestra el resumen y las cuatro semanas de un mes disponible."""
     _verificar_administrador(request)
     periodo = _obtener_mes(anio, mes)
     if periodo is None:
@@ -70,6 +74,7 @@ def detalle_mes(request, anio, mes):
 @login_required(login_url='cuentas:login')
 @never_cache
 def detalle_semana(request, anio, mes, semana):
+    """Muestra los pagos y saldos detallados de una semana disponible."""
     _verificar_administrador(request)
     periodo = _obtener_mes(anio, mes)
     if periodo is None:
@@ -114,6 +119,7 @@ def detalle_semana(request, anio, mes, semana):
 @login_required(login_url='cuentas:login')
 @require_POST
 def cerrar_mes(request):
+    """Cierra el período de ingresos y descarga el Excel para el administrador."""
     _verificar_administrador(request)
 
     resultado = cerrar_periodo()

@@ -12,6 +12,7 @@ from .models import Marca
 
 class MarcaManagementTests(TestCase):
     def setUp(self):
+        """Crea usuarios y categor?a de prueba e inicia sesi?n como administrador."""
         self.administrador = UsuarioPersonalizado.objects.create_user(
             email='admin-marcas@example.com',
             password='test-password',
@@ -26,6 +27,7 @@ class MarcaManagementTests(TestCase):
         self.client.force_login(self.administrador)
 
     def crear_maquinaria(self, marca=None):
+        """Crea maquinaria de prueba con una marca opcional."""
         return Maquinaria.objects.create(
             categoria=self.categoria,
             codigo='MARCA-01',
@@ -38,6 +40,7 @@ class MarcaManagementTests(TestCase):
         )
 
     def test_administrador_puede_crear_editar_y_borrar_marca_sin_uso(self):
+        """Comprueba la creaci?n, edici?n y eliminaci?n de una marca sin uso."""
         respuesta = self.client.post(
             reverse('marca:marca_crear'),
             {'nombre': ' Caterpillar '},
@@ -61,6 +64,7 @@ class MarcaManagementTests(TestCase):
         self.assertFalse(Marca.objects.filter(pk=marca.pk).exists())
 
     def test_formulario_de_edicion_precarga_la_marca_guardada(self):
+        """Comprueba que el formulario de edici?n precargue la marca."""
         marca = Marca.objects.create(nombre='Caterpillar')
 
         respuesta = self.client.get(
@@ -71,6 +75,7 @@ class MarcaManagementTests(TestCase):
         self.assertContains(respuesta, 'data-autosave-reset-initial')
 
     def test_mensaje_de_exito_se_presenta_como_notificacion_temporal(self):
+        """Comprueba que el ?xito se presente como notificaci?n temporal."""
         respuesta = self.client.post(
             reverse('marca:marca_crear'),
             {'nombre': 'Caterpillar'},
@@ -83,6 +88,7 @@ class MarcaManagementTests(TestCase):
         self.assertContains(respuesta, 'getOrCreateInstance(toast).close()')
 
     def test_marca_asignada_no_se_puede_borrar(self):
+        """Comprueba que una marca asociada a maquinaria no se elimine."""
         marca = Marca.objects.create(nombre='Caterpillar')
         maquinaria = self.crear_maquinaria(marca=marca)
 
@@ -96,6 +102,7 @@ class MarcaManagementTests(TestCase):
         self.assertEqual(maquinaria.marca, marca)
 
     def test_confirmacion_de_marca_y_proteccion_de_asociadas(self):
+        """Comprueba la confirmaci?n y la protecci?n de marcas asociadas y del acceso."""
         marca = Marca.objects.create(nombre='Marca de prueba')
         url = reverse('marca:marca_eliminar', args=[marca.pk])
         lista = self.client.get(reverse('marca:marca_lista'))
@@ -115,6 +122,7 @@ class MarcaManagementTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_formulario_de_maquinaria_ofrece_select_con_marcas_registradas(self):
+        """Comprueba que el formulario ofrezca las marcas registradas en un selector."""
         marca = Marca.objects.create(nombre='Komatsu')
 
         form = MaquinariaIntegralForm()
@@ -128,6 +136,7 @@ class MarcaManagementTests(TestCase):
         self.assertContains(respuesta, 'Komatsu')
 
     def test_gestion_de_marcas_solo_esta_disponible_para_administradores(self):
+        """Comprueba el acceso administrativo y la denegaci?n a clientes."""
         respuesta_admin = self.client.get(reverse('inventario:maquinaria_lista'))
         self.assertContains(respuesta_admin, 'Gestionar Categorías')
         self.assertContains(respuesta_admin, 'Gestionar Marcas')

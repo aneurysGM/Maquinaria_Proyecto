@@ -11,6 +11,7 @@
     <dt class="col-sm-3">Fechas programadas</dt><dd class="col-sm-9">{{ solicitud.fecha_inicio|date:"d/m/Y" }} - {{ solicitud.fecha_fin|date:"d/m/Y" }}</dd>
     <dt class="col-sm-3">Enviada</dt><dd class="col-sm-9">{{ solicitud.fecha_creacion|date:"d/m/Y H:i" }}</dd>
     <dt class="col-sm-3">Entrega</dt><dd class="col-sm-9">{{ solicitud.estado_entrega }}</dd>
+    {# Resume el plazo de pago y los próximos pasos de la solicitud. #}
     {% if solicitud.estado == 'Aprobada' and not solicitud.fecha_salida and not solicitud.pago_inicial_completo and solicitud.fecha_limite_pago %}
     <dt class="col-sm-3">Fecha li­mite del pago inicial</dt><dd class="col-sm-9">Renta y deposito: {{ solicitud.fecha_limite_pago|date:"d/m/Y H:i" }}</dd>
     {% endif %}
@@ -23,6 +24,7 @@
     {% if es_cliente %}<a href="{% url 'inventario:maquinaria_lista' %}">Ver maquinaria disponible</a>{% endif %}
 </div>
 {% endif %}
+{# Muestra avisos de disponibilidad, vencimiento y atraso según corresponda. #}
 {% if solicitud.fecha_aviso_disponibilidad %}
 <div class="alert {% if es_administrador %}alert-secondary{% else %}alert-warning{% endif %} mt-3 mb-0" role="status">
     <strong>{% if es_administrador %}Aviso enviado al cliente{% else %}Mensaje del administrador{% endif %}</strong>

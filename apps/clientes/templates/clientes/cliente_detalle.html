@@ -158,7 +158,7 @@
     </section>
 
     <!-- ALERTAS -->
-    {% if not cliente.is_active %}
+    {# Muestra el motivo de inactivaci?n y las alertas de mora cuando existan. #}{% if not cliente.is_active %}
     <div class="alert mr-alert mr-alert-danger" role="alert">
         <i class="bi bi-person-lock me-1" aria-hidden="true"></i>
         Cuenta inactivada manualmente.
@@ -173,7 +173,7 @@
     </div>
     {% endif %}
 
-    <div class="card border-0 shadow-sm rounded-4 mb-4">
+    {# Permite inactivar con motivo o reactivar la cuenta seg?n su estado. #}<div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body">
             {% if cliente.is_active %}
             <h2 class="h5 fw-bold">Inactivar cliente</h2>
@@ -265,7 +265,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for solicitud in solicitudes %}
+                    {# Presenta el historial, los estados de entrega, presupuestos y mora; contempla la ausencia de solicitudes. #}{% for solicitud in solicitudes %}
                     <tr>
                         <td class="ps-3">
                             <span class="d-block fw-semibold">{{ solicitud.unidad.maquinaria.nombre }}</span>

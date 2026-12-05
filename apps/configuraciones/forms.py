@@ -21,6 +21,7 @@ class DatosSoporteForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Aplica el estilo del formulario a los campos de soporte."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
@@ -53,6 +54,7 @@ class MiPerfilForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Aplica el estilo del formulario a los campos del perfil."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
@@ -71,10 +73,12 @@ class CambioCorreoForm(forms.Form):
     )
 
     def __init__(self, *args, usuario, **kwargs):
+        """Asocia el usuario cuyo correo se pretende cambiar."""
         super().__init__(*args, **kwargs)
         self.usuario = usuario
 
     def clean_correo_nuevo(self):
+        """Normaliza el correo y rechaza el actual o uno ya registrado."""
         correo = self.cleaned_data['correo_nuevo'].lower()
         if correo.casefold() == self.usuario.email.casefold():
             raise forms.ValidationError('Escribe un correo diferente del actual.')
@@ -83,6 +87,7 @@ class CambioCorreoForm(forms.Form):
         return correo
 
     def clean_contrasena_actual(self):
+        """Verifica la contrase?a actual antes del cambio de correo."""
         contrasena = self.cleaned_data['contrasena_actual']
         if not self.usuario.check_password(contrasena):
             raise forms.ValidationError('La contraseña actual es incorrecta.')
@@ -91,6 +96,7 @@ class CambioCorreoForm(forms.Form):
 
 class CambioContrasenaForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):
+        """Aplica el estilo del formulario a los campos de contrase?a."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'

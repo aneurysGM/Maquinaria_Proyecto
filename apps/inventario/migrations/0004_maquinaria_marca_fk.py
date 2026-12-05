@@ -3,6 +3,7 @@ import django.db.models.deletion
 
 
 def migrar_marcas_existentes(apps, schema_editor):
+    """Convierte las marcas de texto en relaciones con el catálogo de marcas."""
     Maquinaria = apps.get_model('inventario', 'Maquinaria')
     Marca = apps.get_model('marca', 'Marca')
     base = schema_editor.connection.alias
@@ -21,6 +22,7 @@ def migrar_marcas_existentes(apps, schema_editor):
 
 
 def restaurar_marcas_como_texto(apps, schema_editor):
+    """Restaura el nombre de la marca como texto al revertir la migración."""
     Maquinaria = apps.get_model('inventario', 'Maquinaria')
     base = schema_editor.connection.alias
 

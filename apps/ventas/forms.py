@@ -18,6 +18,7 @@ class MultipleImageField(forms.ImageField):
     widget = MultipleFileInput
 
     def clean(self, data, initial=None):
+        """Valida una o varias imágenes y devuelve la lista de comprobantes."""
         if not data and not self.required:
             return []
         if not data:
@@ -46,6 +47,7 @@ class CuentaBancariaEmpresaForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Configura los estilos y el modo de entrada de la cuenta bancaria."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
@@ -72,6 +74,7 @@ class TransferenciaPagoForm(forms.ModelForm):
     )
 
     def __init__(self, *args, presupuesto=None, **kwargs):
+        """Ofrece los conceptos de transferencia según los saldos del presupuesto."""
         super().__init__(*args, **kwargs)
         self.presupuesto = presupuesto
         opciones = []
@@ -103,6 +106,7 @@ class TransferenciaPagoForm(forms.ModelForm):
         }
 
     def clean(self):
+        """Valida los comprobantes requeridos y el límite total de archivos."""
         cleaned_data = super().clean()
         concepto = cleaned_data.get('concepto')
         renta = self.presupuesto.renta_pendiente if self.presupuesto else 0
@@ -145,6 +149,7 @@ class ComprobanteReemplazoForm(forms.Form):
     imagen = forms.ImageField(label='Imagen corregida')
 
     def clean_imagen(self):
+        """Rechaza comprobantes de reemplazo mayores de 5 MB."""
         imagen = self.cleaned_data['imagen']
         if imagen.size > 5 * 1024 * 1024:
             raise forms.ValidationError('El comprobante debe pesar 5 MB o menos.')
@@ -164,12 +169,14 @@ class RevisionTransferenciaForm(forms.Form):
     )
 
     def clean_observacion(self):
+        """Elimina espacios exteriores de la observación de revisión."""
         return self.cleaned_data['observacion'].strip()
 
 
 class MotivosReservaForm(forms.Form):
     use_required_attribute = False
     def __init__(self, afectadas, *args, **kwargs):
+        """Añade campos de motivo para cada solicitud afectada por la reserva."""
         super().__init__(*args, **kwargs)
         for solicitud in afectadas:
             self.fields[f'motivo_{solicitud.pk}'] = forms.CharField(
@@ -180,6 +187,7 @@ class MotivosReservaForm(forms.Form):
 
 class PagoAlquilerForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
+        """Deja el monto inicial vacío al crear un pago."""
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
             self.initial['monto'] = None
@@ -201,6 +209,7 @@ class PagoAlquilerForm(forms.ModelForm):
 
 class ReembolsoDepositoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
+        """Deja el monto inicial vacío al crear un reembolso de depósito."""
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
             self.initial['monto'] = None

@@ -11,10 +11,12 @@ CONCEPTOS_INGRESO = ('renta', 'mora')
 
 
 def periodo_activo():
+    """Obtiene el período de ingresos actualmente abierto."""
     return CierreMensual.objects.get(activo=True)
 
 
 def pagos_de_ingresos(inicio, fin=None):
+    """Consulta pagos de renta y mora desde el inicio hasta el fin exclusivo."""
     pagos = PagoAlquiler.objects.filter(
         concepto__in=CONCEPTOS_INGRESO,
         creado_en__gte=inicio,
@@ -25,12 +27,14 @@ def pagos_de_ingresos(inicio, fin=None):
 
 
 def ingresos_periodo_actual():
+    """Suma los pagos de ingresos del período abierto."""
     return pagos_de_ingresos(
         periodo_activo().inicio_periodo
     ).aggregate(total=Sum('monto', default=0))['total']
 
 
 def _inicio_local(fecha):
+    """Convierte una fecha en la medianoche de la zona horaria actual."""
     return timezone.make_aware(
         datetime.combine(fecha, time.min),
         timezone.get_current_timezone(),
@@ -38,6 +42,7 @@ def _inicio_local(fecha):
 
 
 def rango_mes(anio, mes):
+    """Devuelve el inicio local del mes y el inicio exclusivo del mes siguiente."""
     inicio_fecha = date(anio, mes, 1)
     if mes == 12:
         siguiente_fecha = date(anio + 1, 1, 1)
@@ -47,6 +52,7 @@ def rango_mes(anio, mes):
 
 
 def semanas_del_mes(anio, mes):
+    """Divide el mes en cuatro intervalos locales con límites inclusivos y exclusivos."""
     ultimo_dia = calendar.monthrange(anio, mes)[1]
     limites = ((1, 7), (8, 14), (15, 21), (22, ultimo_dia))
     semanas = []
@@ -64,11 +70,13 @@ def semanas_del_mes(anio, mes):
 
 
 def pagos_de_mes(anio, mes):
+    """Consulta los pagos detallados registrados durante el mes indicado."""
     inicio, fin = rango_mes(anio, mes)
     return _pagos_detallados().filter(creado_en__gte=inicio, creado_en__lt=fin)
 
 
 def pagos_de_semana(anio, mes, semana):
+    """Consulta pagos de una de las cuatro semanas del mes; rechaza números inválidos."""
     intervalo = next(
         (item for item in semanas_del_mes(anio, mes) if item['numero'] == semana),
         None,
@@ -82,6 +90,7 @@ def pagos_de_semana(anio, mes, semana):
 
 
 def _pagos_detallados():
+    """Prepara los pagos ordenados con relaciones usadas en el historial."""
     return PagoAlquiler.objects.select_related(
         'presupuesto__solicitud__cliente',
         'presupuesto__solicitud__unidad__maquinaria',
@@ -93,6 +102,7 @@ def _pagos_detallados():
 
 
 def resumen_pagos(pagos):
+    """Agrega cantidad, ingresos, depósitos y total recibido de los pagos."""
     return pagos.aggregate(
         cantidad_pagos=Count('pk'),
         ingresos=Sum(
@@ -110,6 +120,7 @@ def resumen_pagos(pagos):
 
 
 def meses_disponibles():
+    """Construye el historial de meses con estado y resumen de pagos."""
     actual = timezone.localdate()
     meses = {(actual.year, actual.month)}
 

@@ -67,6 +67,7 @@
         </div>
     </section>
 
+    {# Destaca devoluciones atrasadas y permite consultar su listado. #}
     <!-- ALERTA DE ATRASOS -->
     {% if entregas_atrasadas_count %}
     <div class="alert mr-alert-late d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="alert">
@@ -83,6 +84,7 @@
     </div>
     {% endif %}
 
+    {# Filtra las entregas por etapa y muestra los contadores disponibles. #}
     <!-- FILTROS -->
     <nav class="nav nav-pills mr-filters flex-wrap mb-4" aria-label="Filtrar entregas">
         <a class="nav-link {% if estado == 'programadas' %}active{% endif %}" {% if estado == 'programadas' %}aria-current="page"{% endif %} href="?estado=programadas">Salidas programadas hoy{% if salidas_programadas_count %} <span class="mr-count">{{ salidas_programadas_count }}</span>{% endif %}</a>
@@ -93,6 +95,7 @@
     </nav>
 
     <!-- LISTADO -->
+    {# Muestra la cronología de cada entrega y sus acciones disponibles. #}
     {% for solicitud in entregas %}
     <article class="card mr-delivery shadow-sm mb-3 {% if solicitud.fecha_retorno %}is-done{% elif solicitud.fecha_salida %}{% if solicitud.dias_atraso_actual > 0 %}is-late{% else %}is-out{% endif %}{% endif %}">
         <div class="card-body p-4">

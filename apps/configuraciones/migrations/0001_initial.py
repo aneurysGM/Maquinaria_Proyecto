@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def crear_datos_iniciales(apps, schema_editor):
+    """Crea el registro inicial de soporte en la base de datos de la migraci?n."""
     DatosSoporte = apps.get_model('configuraciones', 'DatosSoporte')
     DatosSoporte.objects.using(schema_editor.connection.alias).get_or_create(pk=1)
 

@@ -37,6 +37,7 @@ from .models import (
 
 
 def _es_personal(usuario):
+    """Exige acceso de personal y devuelve si el usuario es administrador."""
     permisos = permisos_panel(usuario)
     if not (permisos.get('es_administrador') or permisos.get('es_tecnico')):
         raise PermissionDenied('Acceso restringido al personal técnico y administrativo.')
@@ -44,6 +45,7 @@ def _es_personal(usuario):
 
 
 def _requiere_tecnico(usuario):
+    """Rechaza usuarios que no tengan permisos de técnico."""
     permisos = permisos_panel(usuario)
     if not permisos.get('es_tecnico'):
         raise PermissionDenied(
@@ -52,6 +54,7 @@ def _requiere_tecnico(usuario):
 
 
 def _ordenes_visibles(usuario):
+    """Obtiene las órdenes visibles para el administrador o técnico asignado."""
     ordenes = Mantenimiento.objects.select_related(
         'unidad__maquinaria__categoria', 'tecnico', 'registrado_por',
     )
@@ -61,6 +64,7 @@ def _ordenes_visibles(usuario):
 
 
 def _obtener_orden(usuario, mantenimiento_id, *, bloquear=False):
+    """Busca una orden visible y permite bloquearla durante una transacción."""
     orden = get_object_or_404(_ordenes_visibles(usuario), pk=mantenimiento_id)
     if bloquear:
         orden = get_object_or_404(
@@ -71,6 +75,7 @@ def _obtener_orden(usuario, mantenimiento_id, *, bloquear=False):
 
 
 def _mensaje_error(request, error):
+    """Publica mensajes comprensibles para errores de validación u otros fallos."""
     if isinstance(error, ValidationError):
         mensajes = error.messages
     else:
@@ -85,6 +90,7 @@ def _mensaje_error(request, error):
 @login_required(login_url='cuentas:login')
 @require_safe
 def orden_lista(request):
+    """Lista las órdenes visibles, con filtros y opción de consultar el historial."""
     administrador = _es_personal(request.user)
     ordenes = _ordenes_visibles(request.user)
     if request.GET.get('historial') != '1':
@@ -109,10 +115,12 @@ def orden_lista(request):
 @login_required(login_url='cuentas:login')
 @require_safe
 def orden_detalle(request, mantenimiento_id):
+    """Muestra el detalle de una orden visible para el usuario."""
     return _renderizar_detalle(request, mantenimiento_id)
 
 
 def _renderizar_detalle(request, mantenimiento_id, formularios=None):
+    """Prepara la ficha de la orden con sus registros y formularios disponibles."""
     administrador = _es_personal(request.user)
     orden = get_object_or_404(
         _ordenes_visibles(request.user).prefetch_related(
@@ -168,6 +176,7 @@ def _renderizar_detalle(request, mantenimiento_id, formularios=None):
 
 
 def _registrar_avance(orden, unidad, usuario, form):
+    """Registra el avance técnico y actualiza la lectura de la unidad."""
     horas_horometro = form.cleaned_data['horometro']
     if horas_horometro is None:
         horas_horometro = unidad.horas_uso
@@ -196,6 +205,7 @@ def _registrar_avance(orden, unidad, usuario, form):
 
 
 def _guardar_checklist(orden, usuario, form):
+    """Crea o actualiza los resultados de inspección de la orden."""
     for punto, datos in form.resultados().items():
         PuntoChecklist.objects.update_or_create(
             mantenimiento=orden,
@@ -205,6 +215,7 @@ def _guardar_checklist(orden, usuario, form):
 
 
 def _finalizar_orden(orden, usuario, observaciones):
+    """Comprueba los requisitos de cierre y finaliza la orden de mantenimiento."""
     if orden.estado == 'finalizada' or orden.fecha_fin is not None:
         raise ValidationError('La orden ya estaba finalizada.')
     checklist = {
@@ -245,6 +256,7 @@ def _finalizar_orden(orden, usuario, observaciones):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_informe(request, mantenimiento_id):
+    """Guarda un borrador, publica avances o finaliza el informe técnico."""
     _requiere_tecnico(request.user)
     accion = request.POST.get('accion')
     if accion not in ('borrador', 'avance', 'finalizar'):
@@ -325,6 +337,7 @@ def orden_informe(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_actualizar(request, mantenimiento_id):
+    """Valida y registra una actualización de la orden por el técnico."""
     _requiere_tecnico(request.user)
     orden = _obtener_orden(request.user, mantenimiento_id)
     form = ActualizarOrdenForm(
@@ -356,6 +369,7 @@ def orden_actualizar(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_comentar(request, mantenimiento_id):
+    """Añade un comentario técnico validado a una orden accesible."""
     _requiere_tecnico(request.user)
     form = ComentarioOrdenForm(request.POST)
     if not form.is_valid():
@@ -384,6 +398,7 @@ def orden_comentar(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_guardar_checklist(request, mantenimiento_id):
+    """Valida y guarda el checklist de una orden bloqueada."""
     _requiere_tecnico(request.user)
     try:
         with transaction.atomic():
@@ -406,6 +421,7 @@ def orden_guardar_checklist(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_finalizar(request, mantenimiento_id):
+    """Valida las observaciones y tramita el cierre controlado de la orden."""
     _requiere_tecnico(request.user)
     observaciones = request.POST.get('observaciones', '').strip()
     if not observaciones or len(observaciones) > 2000:
@@ -429,6 +445,7 @@ def orden_finalizar(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_solicitar_repuestos(request, mantenimiento_id):
+    """Valida y registra una solicitud de repuestos para la orden."""
     _requiere_tecnico(request.user)
     formset = SolicitudRepuestoFormSet(request.POST, prefix='repuestos')
     if not formset.is_valid():
@@ -483,6 +500,7 @@ def orden_solicitar_repuestos(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def solicitud_repuesto_resolver(request, solicitud_id, accion):
+    """Gestiona la aprobación, el rechazo o la recepción según el rol y estado."""
     administrador = _es_personal(request.user)
     if not administrador and accion != 'recibir':
         raise PermissionDenied('Solo el administrador puede aprobar o rechazar solicitudes de repuestos.')
@@ -568,6 +586,7 @@ def solicitud_repuesto_resolver(request, solicitud_id, accion):
 @login_required(login_url='cuentas:login')
 @require_POST
 def orden_registrar_consumo(request, mantenimiento_id):
+    """Registra el consumo de repuestos y actualiza las existencias."""
     _requiere_tecnico(request.user)
     form = ConsumoRepuestoForm(request.POST)
     if not form.is_valid():
@@ -610,12 +629,14 @@ def orden_registrar_consumo(request, mantenimiento_id):
 @login_required(login_url='cuentas:login')
 @require_safe
 def repuesto_redireccion(request):
+    """Redirige al inventario central de repuestos."""
     return redirect('Repuestos_Inventario:lista')
 
 
 @login_required(login_url='cuentas:login')
 @require_safe
 def repuesto_crear(request):
+    """Muestra al administrador el formulario de un nuevo repuesto."""
     if not request.user.es_administrador:
         raise PermissionDenied
     return render(request, 'ordenes_trabajo/repuesto_form.html', {
@@ -626,6 +647,7 @@ def repuesto_crear(request):
 @login_required(login_url='cuentas:login')
 @require_POST
 def repuesto_guardar(request):
+    """Valida y guarda un repuesto nuevo en el catálogo."""
     if not request.user.es_administrador:
         raise PermissionDenied
     form = RepuestoForm(request.POST)
@@ -653,6 +675,7 @@ def repuesto_guardar(request):
 @login_required(login_url='cuentas:login')
 @require_POST
 def repuesto_entrada(request, repuesto_id):
+    """Registra una entrada validada de existencias para un repuesto."""
     if not request.user.es_administrador:
         raise PermissionDenied
     form = EntradaRepuestoForm(request.POST)

@@ -56,6 +56,7 @@ class ActualizarOrdenForm(forms.Form):
         self, *args, parcial=False, permitir_finalizada=False,
         horometro_minimo=None, **kwargs,
     ):
+        """Configura la edición parcial, los estados y el límite del horómetro."""
         super().__init__(*args, **kwargs)
         self.parcial = parcial
         self.horometro_minimo = horometro_minimo
@@ -75,6 +76,7 @@ class ActualizarOrdenForm(forms.Form):
                 field.required = False
 
     def clean(self):
+        """Exige estimación en reparación y evita lecturas menores al horómetro actual."""
         datos = super().clean()
         if not self.parcial and datos.get('estado') == 'reparacion' and datos.get('dias_estimados') is None:
             self.add_error('dias_estimados', 'Indica los días estimados para la reparación.')
@@ -94,6 +96,7 @@ class ActualizarOrdenForm(forms.Form):
 
 class ChecklistForm(forms.Form):
     def __init__(self, *args, checklist_existente=None, parcial=False, **kwargs):
+        """Construye los puntos de inspección con resultados existentes o parciales."""
         super().__init__(*args, **kwargs)
         checklist_existente = checklist_existente or {}
         self.puntos = PuntoChecklist.PUNTOS
@@ -119,6 +122,7 @@ class ChecklistForm(forms.Form):
             )
 
     def resultados(self):
+        """Agrupa los resultados y observaciones validados por punto de inspección."""
         return {
             codigo: {
                 'resultado': self.cleaned_data[f'resultado_{codigo}'],
@@ -137,6 +141,7 @@ class CierreOrdenForm(forms.Form):
     )
 
     def __init__(self, *args, parcial=False, **kwargs):
+        """Hace opcionales las observaciones cuando se guarda un avance parcial."""
         super().__init__(*args, **kwargs)
         if parcial:
             self.fields['observaciones'].required = False
@@ -174,6 +179,7 @@ class DetalleSolicitudRepuestoForm(forms.Form):
 
 class BaseDetalleSolicitudRepuestoFormSet(BaseFormSet):
     def clean(self):
+        """Exige al menos un detalle de repuesto cuando no hay errores individuales."""
         super().clean()
         if any(self.errors):
             return
@@ -219,6 +225,7 @@ class ConsumoRepuestoForm(forms.Form):
     )
 
     def __init__(self, *args, **kwargs):
+        """Limita los repuestos seleccionables a los activos con existencia."""
         super().__init__(*args, **kwargs)
         self.fields['repuesto'].queryset = Repuesto.objects.filter(
             activo=True,
@@ -240,6 +247,7 @@ class RepuestoForm(forms.ModelForm):
         }
 
     def clean_codigo(self):
+        """Normaliza el código y rechaza duplicados sin distinguir mayúsculas."""
         codigo = self.cleaned_data['codigo'].strip()
         existentes = Repuesto.objects.filter(codigo__iexact=codigo)
         if self.instance.pk:

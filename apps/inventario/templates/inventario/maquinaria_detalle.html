@@ -219,6 +219,7 @@
 
             {% if historial_solicitudes %}
             <div class="table-responsive">
+                {# Historial de alquileres y datos financieros autorizados. #}
                 <table class="table align-middle mb-0">
                     <thead class="table-light small text-uppercase">
                         <tr>
@@ -374,6 +375,7 @@
             {% endfor %}
 
             {% if puede_comentar %}
+            {# Los clientes pueden enviar comentarios sobre la maquinaria. #}
             <form method="post" class="mt-4">
                 {% csrf_token %}
                 <label for="{{ comentario_form.texto.id_for_label }}" class="form-label fw-semibold">Deja tu comentario</label>

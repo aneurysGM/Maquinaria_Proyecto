@@ -46,6 +46,7 @@ class IniciarSesionView(LoginView):
     redirect_authenticated_user = True
 
     def get_success_url(self):
+        """Obliga a cambiar la contrase?a en el primer inicio o usa el destino solicitado."""
         if self.request.user.is_authenticated and self.request.user.primer_inicio_sesion:
             return reverse_lazy('configuraciones:cambiar_contrasena')
         return self.get_redirect_url() or reverse_lazy('cuentas:dashboard')
@@ -60,6 +61,7 @@ class RegistrarClienteView(CreateView):
     success_url = reverse_lazy('cuentas:login')
 
     def get_context_data(self, **kwargs):
+        """Indica a la plantilla si el registro corresponde al primer usuario."""
         context = super().get_context_data(**kwargs)
         # Evaluamos si la tabla de usuarios está completamente vacía
         context['es_primer_usuario'] = not UsuarioPersonalizado.objects.exists()
@@ -75,12 +77,14 @@ class SolicitarRecuperacionView(View):
     template_name = 'cuentas/recuperar_contrasena.html'
 
     def get(self, request):
+        """Muestra la solicitud de recuperaci?n o redirige al usuario autenticado."""
         if request.user.is_authenticated:
             return redirect('cuentas:dashboard')
         return render(request, self.template_name, {'form': RecuperarContrasenaForm()})
 
     @method_decorator(sensitive_post_parameters('email'))
     def post(self, request):
+        """Solicita un c?digo de recuperaci?n sin revelar si el correo pertenece a una cuenta."""
         form = RecuperarContrasenaForm(request.POST)
         if not form.is_valid():
             return render(request, self.template_name, {'form': form})
@@ -175,6 +179,7 @@ class VerificarRecuperacionView(View):
     template_name = 'cuentas/verificar_recuperacion.html'
 
     def obtener_recuperacion(self, request):
+        """Busca la recuperaci?n de la sesi?n para un usuario activo."""
         recuperacion_id = request.session.get(RESET_ID_SESSION_KEY)
         if recuperacion_id is None:
             return None
@@ -184,6 +189,7 @@ class VerificarRecuperacionView(View):
         ).first()
 
     def get(self, request):
+        """Muestra la verificaci?n si existe una solicitud en la sesi?n."""
         if request.session.get(RESET_ID_SESSION_KEY) is None:
             return redirect('cuentas:recuperar_contrasena')
         return render(request, self.template_name, {
@@ -192,6 +198,7 @@ class VerificarRecuperacionView(View):
 
     @method_decorator(sensitive_post_parameters('codigo'))
     def post(self, request):
+        """Verifica el c?digo vigente y registra los intentos fallidos."""
         form = VerificarCodigoRecuperacionForm(request.POST)
         if not form.is_valid():
             return render(request, self.template_name, {'form': form})
@@ -226,6 +233,7 @@ class NuevaContrasenaRecuperacionView(View):
     template_name = 'cuentas/nueva_contrasena.html'
 
     def obtener_recuperacion(self, request):
+        """Busca la recuperaci?n verificada de la sesi?n para un usuario activo."""
         recuperacion_id = request.session.get(RESET_VERIFICADO_SESSION_KEY)
         if recuperacion_id is None:
             return None
@@ -236,6 +244,7 @@ class NuevaContrasenaRecuperacionView(View):
         ).first()
 
     def get(self, request):
+        """Muestra el formulario de contrase?a solo si la recuperaci?n sigue vigente."""
         recuperacion = self.obtener_recuperacion(request)
         if recuperacion is None or not recuperacion.vigente:
             request.session.pop(RESET_VERIFICADO_SESSION_KEY, None)
@@ -246,6 +255,7 @@ class NuevaContrasenaRecuperacionView(View):
 
     @method_decorator(sensitive_post_parameters('new_password1', 'new_password2'))
     def post(self, request):
+        """Cambia la contrase?a con un c?digo verificado y lo marca como usado."""
         recuperacion_id = request.session.get(RESET_VERIFICADO_SESSION_KEY)
         with transaction.atomic():
             recuperacion = CodigoRecuperacion.objects.select_for_update().filter(
@@ -281,16 +291,19 @@ class DashboardAdminView(LoginRequiredMixin, TemplateView):
     login_url = 'cuentas:login'
 
     def get_template_names(self):
+        """Selecciona el panel de cliente cuando corresponde."""
         if self.request.user.es_cliente and not self.request.user.es_administrador:
             return ['dashboard/cliente_index.html']
         return super().get_template_names()
 
     def get(self, request, *args, **kwargs):
+        """Redirige a los t?cnicos a su panel de mantenimiento."""
         if request.user.es_tecnico and not request.user.es_administrador:
             return redirect('tecnico_mantenimiento:dashboard')
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        """Prepara los datos de maquinaria, solicitudes e indicadores seg?n el rol."""
         context = super().get_context_data(**kwargs)
         usuario = self.request.user
         unidades = Unidad.objects.select_related(

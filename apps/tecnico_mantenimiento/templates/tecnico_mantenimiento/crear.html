@@ -12,6 +12,7 @@
 
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-lg-5">
+            {# Registra la cuenta técnica y su especialidad. #}
             <form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}

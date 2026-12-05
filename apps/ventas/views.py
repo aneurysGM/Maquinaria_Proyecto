@@ -41,6 +41,7 @@ class AdministradorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     login_url = 'cuentas:login'
 
     def test_func(self):
+        """Comprueba que el usuario sea administrador."""
         return self.request.user.es_administrador
 
 
@@ -51,6 +52,7 @@ class PresupuestoListaView(AdministradorRequiredMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
+        """Obtiene los presupuestos y filtra los de pago vencido si se solicita."""
         if self.request.GET.get('vencidos') == '1':
             return presupuestos_con_pago_vencido()
         return PresupuestoAlquiler.objects.select_related(
@@ -66,6 +68,7 @@ class PresupuestoDetalleView(LoginRequiredMixin, DetailView):
     pk_url_kwarg = 'presupuesto_id'
 
     def get_queryset(self):
+        """Restringe los presupuestos visibles según el rol y titularidad."""
         queryset = PresupuestoAlquiler.objects.select_related(
             'solicitud__cliente',
             'solicitud__unidad__maquinaria__categoria',
@@ -82,6 +85,7 @@ class PresupuestoDetalleView(LoginRequiredMixin, DetailView):
         return queryset.none()
 
     def get_context_data(self, **kwargs):
+        """Prepara formularios y datos de pagos y transferencias para el detalle."""
         context = super().get_context_data(**kwargs)
         context.setdefault('pago_form', PagoAlquilerForm())
         context.setdefault('reembolso_form', ReembolsoDepositoForm())
@@ -119,6 +123,7 @@ class PresupuestoDetalleView(LoginRequiredMixin, DetailView):
 
 
 def datos_revision(solicitud, afectadas):
+    """Serializa los datos relevantes de la solicitud para revisar la reserva."""
     return {
         'solicitud': solicitud.pk, 'unidad': solicitud.unidad_id,
         'inicio': solicitud.fecha_inicio.isoformat(), 'fin': solicitud.fecha_fin.isoformat(),
@@ -127,6 +132,7 @@ def datos_revision(solicitud, afectadas):
 
 
 def mostrar_pago(request, presupuesto_id, form):
+    """Renderiza el detalle del presupuesto con el formulario de pago indicado."""
     vista = PresupuestoDetalleView()
     vista.setup(request, presupuesto_id=presupuesto_id)
     vista.object = vista.get_object()
@@ -135,6 +141,7 @@ def mostrar_pago(request, presupuesto_id, form):
 
 
 def _bloquear_presupuesto_reembolso(presupuesto_id):
+    """Bloquea unidad, solicitud y presupuesto antes de procesar un reembolso."""
     referencia = SolicitudAlquiler.objects.filter(presupuesto__pk=presupuesto_id).values('unidad_id')
     try:
         bloquear_unidad(pk__in=referencia)
@@ -151,6 +158,7 @@ def _bloquear_presupuesto_reembolso(presupuesto_id):
 @login_required
 @transaction.atomic
 def transferencia_enviar(request, presupuesto_id):
+    """Recibe del cliente una transferencia con sus comprobantes para revisión."""
     if not request.user.es_cliente or request.user.es_administrador:
         raise PermissionDenied('Solo el cliente puede enviar comprobantes de transferencia.')
     if request.method != 'POST':
@@ -237,6 +245,7 @@ def transferencia_enviar(request, presupuesto_id):
 @login_required
 @transaction.atomic
 def transferencia_comprobantes_agregar(request, transferencia_id):
+    """Añade comprobantes del cliente a una transferencia pendiente."""
     if not request.user.es_cliente or request.user.es_administrador:
         raise PermissionDenied('Solo el cliente puede agregar comprobantes.')
     if request.method != 'POST':
@@ -291,6 +300,7 @@ def transferencia_comprobantes_agregar(request, transferencia_id):
 @login_required
 @transaction.atomic
 def comprobante_reemplazar(request, comprobante_id):
+    """Permite reemplazar un comprobante de una transferencia pendiente o rechazada."""
     if not request.user.es_cliente or request.user.es_administrador:
         raise PermissionDenied('Solo el cliente puede reemplazar sus comprobantes.')
     if request.method != 'POST':
@@ -356,6 +366,7 @@ def comprobante_reemplazar(request, comprobante_id):
 
 @login_required
 def transferencia_rechazar(request, transferencia_id):
+    """Permite al administrador rechazar una transferencia con observaciones."""
     if not request.user.es_administrador:
         raise PermissionDenied('Solo el administrador puede revisar transferencias.')
     if request.method != 'POST':
@@ -404,6 +415,7 @@ def transferencia_rechazar(request, transferencia_id):
 
 @login_required
 def transferencia_aprobar(request, transferencia_id):
+    """Aprueba la transferencia, registra pagos y procesa la reserva afectada."""
     if not request.user.es_administrador:
         raise PermissionDenied('Solo el administrador puede aprobar transferencias.')
     if request.method != 'POST':
@@ -585,6 +597,7 @@ def transferencia_aprobar(request, transferencia_id):
 
 @login_required
 def pago_registrar(request, presupuesto_id):
+    """Registra un pago administrativo y procesa la reserva cuando corresponde."""
     if not request.user.es_administrador:
         raise PermissionDenied('Solo los administradores pueden registrar pagos.')
     if request.method != 'POST':
@@ -671,6 +684,7 @@ def pago_registrar(request, presupuesto_id):
 @login_required
 @transaction.atomic
 def reembolso_registrar(request, presupuesto_id):
+    """Registra un reembolso de depósito para el presupuesto."""
     if not request.user.es_administrador:
         raise PermissionDenied(
             'Solo los administradores pueden registrar reembolsos.'
@@ -715,6 +729,7 @@ def reembolso_registrar(request, presupuesto_id):
 @login_required
 @transaction.atomic
 def reembolso_renta_registrar(request, presupuesto_id):
+    """Registra un reembolso de renta para el presupuesto."""
     if not request.user.es_administrador:
         raise PermissionDenied('Solo los administradores pueden registrar reembolsos.')
     if request.method != 'POST':

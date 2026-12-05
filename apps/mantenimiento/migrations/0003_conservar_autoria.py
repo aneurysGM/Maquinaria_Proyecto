@@ -3,6 +3,7 @@ from django.db.models import F
 
 
 def conservar_autoria(apps, schema_editor):
+    """Conserva el técnico anterior como autor del registro de mantenimiento."""
     Mantenimiento = apps.get_model('mantenimiento', 'Mantenimiento')
     # Antes de separar ambos campos, tecnico identificaba al usuario de la sesión.
     Mantenimiento.objects.using(schema_editor.connection.alias).filter(

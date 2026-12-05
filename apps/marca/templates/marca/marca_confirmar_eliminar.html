@@ -22,7 +22,7 @@
     {% if equipos_asociados %}No se puede borrar una marca asignada a maquinaria.
     {% else %}¿Confirmas que deseas eliminar la marca «{{ marca.nombre }}»? Esta acción no se puede deshacer.{% endif %}
 {% endblock %}
-{% block confirmacion_acciones %}
+{# Impide confirmar la eliminaci?n desde esta pantalla si la marca est? asociada. #}{% block confirmacion_acciones %}
     {% if equipos_asociados %}
     <div class="delete-actions">
         <a href="{% url 'marca:marca_lista' %}" class="delete-action delete-action-cancel">Volver a la lista</a>

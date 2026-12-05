@@ -12,6 +12,7 @@
                 <dt class="col-sm-3">Teléfono</dt><dd class="col-sm-9">{{ tecnico.telefono|default:"—" }}</dd>
                 <dt class="col-sm-3">Estado de la cuenta</dt><dd class="col-sm-9">{{ tecnico.is_active|yesno:"Activo,Inactivo" }}</dd>
             </dl>
+            {# Actualiza el perfil y la disponibilidad del técnico. #}
             <form method="post" novalidate>
                 {% csrf_token %}
                 {{ form.non_field_errors }}

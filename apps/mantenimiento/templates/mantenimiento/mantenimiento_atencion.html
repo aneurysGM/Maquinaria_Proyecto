@@ -8,6 +8,7 @@
         <a class="btn btn-outline-secondary" href="{% url 'mantenimiento:mantenimiento_lista' %}">Ver unidades</a>
     </div>
     <div class="card border-0 shadow-sm rounded-4"><div class="table-responsive">
+        {# Resume los mantenimientos abiertos y futuros, incluido el estado vacío. #}
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light"><tr><th class="ps-4">Unidad</th><th>Trabajo</th><th>Fecha</th><th class="pe-4">Gestión</th></tr></thead>
             <tbody>

@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 def conservar_solicitudes_historicas(apps, schema_editor):
+    """Calcula duración y atraso históricos y desactiva la mora en esas solicitudes."""
     SolicitudAlquiler = apps.get_model('alquileres', 'SolicitudAlquiler')
     solicitudes = list(SolicitudAlquiler.objects.all().only(
         'pk', 'fecha_inicio', 'fecha_fin', 'fecha_retorno', 'cantidad',

@@ -142,7 +142,7 @@
                 <form method="post" id="mrLogin">
                     {# Protección de Django contra solicitudes falsificadas #}
                     {% csrf_token %}
-                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    {# Conserva el destino solicitado para redirigir despu?s del acceso. #}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
                     <div class="mb-3">
                         <label for="{{ form.username.id_for_label }}" class="form-label">Correo electrónico</label>
@@ -160,7 +160,7 @@
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
                             {{ form.password }}
-                            <button class="btn btn-eye" type="button" id="mostrar-clave" aria-label="Mostrar contraseña"
+                            {# Alterna la visibilidad de la contrase?a sin enviar el formulario. #}<button class="btn btn-eye" type="button" id="mostrar-clave" aria-label="Mostrar contraseña"
                                 aria-pressed="false" aria-controls="id_password" title="Mostrar contraseña">
                                 <i class="bi bi-eye" id="icono-ojo" aria-hidden="true"></i>
                             </button>

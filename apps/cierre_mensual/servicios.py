@@ -19,6 +19,7 @@ class ResultadoCierre:
 
 
 def _nombre_archivo(inicio, fin):
+    """Genera el nombre del Excel con las fechas locales del período."""
     inicio_local = timezone.localtime(inicio)
     fin_local = timezone.localtime(fin)
     return (
@@ -28,6 +29,7 @@ def _nombre_archivo(inicio, fin):
 
 
 def _crear_excel(pagos):
+    """Genera el Excel detallado de ingresos y devuelve su contenido y total."""
     encabezados = (
         'Pago',
         'Fecha y hora',
@@ -78,6 +80,7 @@ def _crear_excel(pagos):
 
 
 def cerrar_periodo(*, origen='manual', guardar_en_servidor=False):
+    """Cierra atómicamente el período activo, genera el Excel y abre otro período."""
     with transaction.atomic():
         periodo = CierreMensual.objects.select_for_update().get(activo=True)
         cierre = timezone.now()

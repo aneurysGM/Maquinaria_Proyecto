@@ -9,6 +9,7 @@ from apps.mantenimiento.models import Mantenimiento
 
 class GestionTecnicosTests(TestCase):
     def setUp(self):
+        """Prepara cuentas para probar la gestión y permisos de técnicos."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-gestion@example.com', password='pass', rol=RolUsuario.ADMINISTRADOR,
         )
@@ -18,6 +19,7 @@ class GestionTecnicosTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_activar_inactivar_eliminar_y_permisos(self):
+        """Comprueba la activación, inactivación y eliminación con sus permisos."""
         estado = reverse('tecnico_mantenimiento:cambiar_estado', args=[self.tecnico.pk])
         eliminar = reverse('tecnico_mantenimiento:eliminar', args=[self.tecnico.pk])
         self.assertEqual(self.client.get(estado).status_code, 405)
@@ -34,6 +36,7 @@ class GestionTecnicosTests(TestCase):
         self.assertFalse(UsuarioPersonalizado.objects.filter(pk=self.tecnico.pk).exists())
 
     def test_historial_protegido_y_orden_abierta(self):
+        """Comprueba las restricciones por historial y órdenes abiertas."""
         categoria = Categoria.objects.create(nombre='Taller')
         maquinaria = Maquinaria.objects.create(
             categoria=categoria, codigo='TEC-01', nombre='Equipo',
@@ -59,6 +62,7 @@ class GestionTecnicosTests(TestCase):
         self.assertFalse(self.tecnico.is_active)
 
     def test_confirmacion_de_cuenta_tecnica(self):
+        """Comprueba la confirmación de eliminación de una cuenta técnica."""
         url = reverse('tecnico_mantenimiento:eliminar', args=[self.tecnico.pk])
         lista = self.client.get(reverse('tecnico_mantenimiento:lista'))
         self.assertContains(lista, f'href="{url}"')
@@ -73,6 +77,7 @@ class GestionTecnicosTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_confirmacion_de_cuenta_administrativa_bloqueada(self):
+        """Comprueba que la confirmación bloquea las cuentas administrativas."""
         self.tecnico.is_staff = True
         self.tecnico.save(update_fields=['is_staff'])
         respuesta = self.client.get(reverse('tecnico_mantenimiento:eliminar', args=[self.tecnico.pk]))
@@ -80,6 +85,7 @@ class GestionTecnicosTests(TestCase):
         self.assertNotContains(respuesta, 'Confirmar eliminación')
 
     def test_reportes_solo_estan_disponibles_para_administradores(self):
+        """Comprueba que los reportes están restringidos a administradores."""
         indice_reportes = reverse('reportes:indice')
         reporte = reverse('reportes:reporte', args=['mantenimientos'])
 

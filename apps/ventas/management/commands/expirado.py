@@ -10,6 +10,7 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        """Procesa las solicitudes vencidas e informa la cantidad expirada."""
         cantidad = expirar_solicitudes_vencidas()
         self.stdout.write(
             self.style.SUCCESS(

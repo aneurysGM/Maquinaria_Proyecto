@@ -20,6 +20,7 @@
         </a>
         {% endif %}
     </div>
+    {# Filtra solicitudes por etapa, búsqueda, estado y período. #}
     {% if filtros %}
     <form method="get" id="filtros-solicitudes" data-codigos-url="{% url 'alquileres:solicitud_codigos' %}">
         {% for hidden in filtros.hidden_fields %}{{ hidden }}{% endfor %}
@@ -61,6 +62,7 @@
     </form>
     {% endif %}
     <div class="alquileres-tabla-wrap">
+        {# Lista solicitudes con estado, detalle y acciones desplegables. #}
         <table class="alquileres-tabla">
             <thead><tr><th scope="col">Solicitud</th><th scope="col">Cliente</th><th scope="col">Maquinaria / serie</th><th scope="col">Período alquiler</th><th scope="col">Depósito de garantía</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
             <tbody>

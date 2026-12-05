@@ -129,6 +129,7 @@ class Repuesto(models.Model):
         ]
 
     def __str__(self):
+        """Identifica el repuesto por código y nombre."""
         return f'{self.codigo} · {self.nombre}'
 
 

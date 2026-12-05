@@ -14,6 +14,7 @@
 
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
+            {# Lista presupuestos, saldos y pagos vencidos según el filtro activo. #}
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -51,6 +52,7 @@
             </table>
         </div>
     </div>
+    {# Conserva el filtro de vencidos al cambiar de página. #}
     {% if is_paginated %}
     <nav class="d-flex align-items-center gap-3 mt-3" aria-label="Páginas de presupuestos">
         {% if page_obj.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{% if request.GET.vencidos == '1' %}vencidos=1&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}

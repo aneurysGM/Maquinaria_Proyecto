@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def convertir_transferencias_existentes(apps, schema_editor):
+    """Distribuye los montos de transferencias históricas por concepto."""
     TransferenciaPago = apps.get_model('ventas', 'TransferenciaPago')
     for transferencia in TransferenciaPago.objects.all():
         if transferencia.concepto == 'deposito':

@@ -20,6 +20,7 @@ class MarcaListaView(
     context_object_name = 'marcas'
 
     def get_queryset(self):
+        """Lista las marcas anotando la cantidad de maquinarias asociadas."""
         return Marca.objects.annotate(
             cantidad_maquinarias=Count('maquinarias'),
         )
@@ -33,6 +34,7 @@ class MarcaCrearView(
     success_url = reverse_lazy('marca:marca_lista')
 
     def form_valid(self, form):
+        """Guarda la marca y muestra una confirmaci?n de creaci?n."""
         respuesta = super().form_valid(form)
         messages.success(self.request, 'La marca se registró correctamente.')
         return respuesta
@@ -48,6 +50,7 @@ class MarcaEditarView(
     pk_url_kwarg = 'marca_id'
 
     def form_valid(self, form):
+        """Guarda la marca y muestra una confirmaci?n de actualizaci?n."""
         respuesta = super().form_valid(form)
         messages.success(self.request, 'La marca se actualizó correctamente.')
         return respuesta
@@ -59,6 +62,7 @@ class MarcaEliminarView(
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get(self, request, marca_id):
+        """Muestra la confirmaci?n y el n?mero de equipos asociados a la marca."""
         marca = get_object_or_404(Marca, pk=marca_id)
         return render(request, 'marca/marca_confirmar_eliminar.html', {
             'marca': marca,
@@ -66,6 +70,7 @@ class MarcaEliminarView(
         })
 
     def post(self, request, marca_id):
+        """Elimina la marca sin asociaciones o informa que est? protegida."""
         try:
             with transaction.atomic():
                 marca = get_object_or_404(

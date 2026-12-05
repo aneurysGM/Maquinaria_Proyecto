@@ -43,6 +43,7 @@ class MaquinariaImagenForm(forms.ModelForm):
         }
 
     def clean_imagen(self):
+        """Rechaza imágenes individuales que superen los 5 MB."""
         imagen = self.cleaned_data.get('imagen')
         if imagen and imagen.size > 5 * 1024 * 1024:
             raise ValidationError('Cada imagen debe pesar 5 MB o menos.')
@@ -57,6 +58,7 @@ class MultipleImageField(forms.ImageField):
     widget = MultipleFileInput
 
     def clean(self, data, initial=None):
+        """Valida cada imagen recibida y devuelve la lista de imágenes."""
         if not data:
             return []
         if not isinstance(data, (list, tuple)):
@@ -175,6 +177,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        """Configura los campos y precarga los datos de la unidad al editar."""
         # Extraemos la instancia de 'unidad' si estamos en modo edición
         self.unidad_instancia = kwargs.pop('unidad', None)
         self.maquinaria_reactivada = None
@@ -208,6 +211,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
             self.fields['ubicacion_actual'].initial = self.unidad_instancia.ubicacion_actual
 
     def clean_numero_serie(self):
+        """Comprueba la unicidad del número de serie, considerando la unidad editada."""
         numero_serie = self.cleaned_data['numero_serie']
         coincidencias = Unidad.objects.filter(numero_serie__iexact=numero_serie)
         
@@ -230,12 +234,14 @@ class MaquinariaIntegralForm(forms.ModelForm):
         return numero_serie
 
     def clean_imagen_principal(self):
+        """Rechaza imágenes principales que superen los 5 MB."""
         imagen = self.cleaned_data.get('imagen_principal')
         if imagen and imagen.size > 5 * 1024 * 1024:
             raise ValidationError('Cada imagen debe pesar 5 MB o menos.')
         return imagen
 
     def clean_codigo(self):
+        """Valida el código de maquinaria y contempla los registros existentes."""
         codigo = self.cleaned_data['codigo'].strip()
         coincidencia = Maquinaria.objects.filter(codigo__iexact=codigo)
 
@@ -252,6 +258,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
         return codigo
 
     def clean(self):
+        """Normaliza las horas y valida conjuntamente los datos de maquinaria y unidad."""
         cleaned_data = super().clean()
         if not str(self.data.get('horas_uso', '')).strip():
             cleaned_data['horas_uso'] = (
@@ -311,6 +318,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
         return cleaned_data
 
     def _validar_horometro(self, unidad):
+        """Impide reducir la lectura del horómetro de una unidad existente."""
         if self.cleaned_data['horas_uso'] < unidad.horas_uso:
             raise ValidationError({
                 'horas_uso': (
@@ -320,6 +328,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
             })
 
     def _guardar_intervalo_mantenimiento(self, unidad):
+        """Actualiza el intervalo y la próxima lectura de mantenimiento de la unidad."""
         intervalo = self.cleaned_data['intervalo_mantenimiento_horas']
         if intervalo is None:
             unidad.intervalo_mantenimiento_horas = None
@@ -335,6 +344,7 @@ class MaquinariaIntegralForm(forms.ModelForm):
 
     @transaction.atomic
     def save(self, commit=True):
+        """Guarda la maquinaria y su unidad, validando la lectura y el mantenimiento."""
         unidad_bloqueada = None
         if commit and self.unidad_instancia:
             unidad_bloqueada = bloquear_unidad(pk=self.unidad_instancia.pk)

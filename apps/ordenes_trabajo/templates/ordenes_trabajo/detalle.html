@@ -59,6 +59,7 @@
                         Revisa los campos marcados. Tus datos siguen en el formulario.
                     </div>
                     {% endif %}
+                    {# El informe permite guardar borrador, publicar avance o cerrar la orden. #}
                     <form method="post" action="{% url 'ordenes_trabajo:informe' orden.pk %}"
                         {% if hay_borrador or conservar_informe %}data-preserve-values{% endif %}>
                         {% csrf_token %}
@@ -155,6 +156,7 @@
                     </article>
                     {% empty %}<p class="text-secondary mb-0">Todavía no hay comentarios adicionales.</p>{% endfor %}
                     {% if not orden.fecha_fin and not es_administrador %}
+                    {# Agrega un comentario técnico a la bitácora de la orden. #}
                     <form method="post" action="{% url 'ordenes_trabajo:comentar' orden.pk %}" class="mt-3">
                         {% csrf_token %}
                         {% for field in comentario_form %}
@@ -187,6 +189,7 @@
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold">Solicitar repuestos o materiales</h2>
                     <p class="small text-secondary">El administrador revisará la solicitud. Una vez aprobada, confirma la recepción cuando recibas las piezas para actualizar las existencias.</p>
+                    {# Solicita uno o varios repuestos para la intervención. #}
                     <form method="post" action="{% url 'ordenes_trabajo:solicitar_repuestos' orden.pk %}" id="solicitud-repuestos">
                         {% csrf_token %}{{ solicitud_formset.management_form }}
                         <div id="lineas-repuestos">
@@ -220,6 +223,7 @@
             <section class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-body p-4">
                     <h2 class="h5 fw-bold">Registrar consumo de inventario</h2>
+                    {# Registra repuestos consumidos y descuenta existencias. #}
                     <form method="post" action="{% url 'ordenes_trabajo:consumir_repuesto' orden.pk %}">
                         {% csrf_token %}
                         {% for field in consumo_form %}
@@ -256,6 +260,7 @@
                             {% endfor %}
                         </ul>
                         {% if es_administrador and solicitud.estado == 'pendiente' %}
+                        {# Las acciones de solicitud dependen del estado y del rol. #}
                         <form method="post" action="{% url 'ordenes_trabajo:resolver_solicitud_repuesto' solicitud.pk 'aprobar' %}" class="d-inline">
                             {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">Aprobar</button>
                         </form>

@@ -19,6 +19,7 @@ from .models import Categoria, Maquinaria, Unidad
 
 class ConfirmacionesInventarioTests(TestCase):
     def setUp(self):
+        """Prepara usuarios y datos para las confirmaciones de inventario."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='confirmacion-admin@example.com', password='pass', rol=RolUsuario.ADMINISTRADOR,
         )
@@ -35,6 +36,7 @@ class ConfirmacionesInventarioTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_retiro_muestra_datos_y_cancelar_vuelve_al_origen(self):
+        """Comprueba los datos del retiro y el retorno al cancelar."""
         url = reverse('inventario:maquinaria_eliminar', args=[self.unidad.pk])
         for origen, destino in (
             ('', reverse('inventario:maquinaria_lista')),
@@ -59,6 +61,7 @@ class ConfirmacionesInventarioTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_retiro_requiere_csrf_y_solo_post_modifica(self):
+        """Comprueba que solo un POST con CSRF puede efectuar el retiro."""
         url = reverse('inventario:maquinaria_eliminar', args=[self.unidad.pk])
         cliente = Client(enforce_csrf_checks=True)
         cliente.force_login(self.admin)
@@ -76,6 +79,7 @@ class ConfirmacionesInventarioTests(TestCase):
         self.assertFalse(self.unidad.activo)
 
     def test_categoria_protegida_y_marca_exigen_confirmacion(self):
+        """Comprueba las confirmaciones de categoría protegida y marca."""
         categoria_url = reverse('inventario:categoria_eliminar', args=[self.categoria.pk])
         respuesta = self.client.get(categoria_url)
         self.assertContains(respuesta, 'No se puede eliminar esta categoría')
@@ -94,6 +98,7 @@ class ConfirmacionesInventarioTests(TestCase):
         self.assertTrue(Marca.objects.filter(pk=marca.pk).exists())
 
     def test_formulario_de_edicion_precarga_la_categoria_guardada(self):
+        """Comprueba que la edición precarga la categoría guardada."""
         self.categoria.descripcion = 'Equipos para movimiento de tierra.'
         self.categoria.save(update_fields=['descripcion'])
 
@@ -111,6 +116,7 @@ class ConfirmacionesInventarioTests(TestCase):
 
 class CamposNumericosTests(TestCase):
     def test_campo_entero_acepta_comas_y_no_acepta_decimales(self):
+        """Comprueba que el campo acepta comas, pero rechaza decimales."""
         campo = GroupedIntegerField()
 
         self.assertEqual(campo.clean('3,450,000'), 3450000)
@@ -119,6 +125,7 @@ class CamposNumericosTests(TestCase):
             campo.clean('12.50')
 
     def test_formularios_nuevos_no_precargan_cero(self):
+        """Comprueba que los formularios nuevos no muestran ceros precargados."""
         maquinaria = MaquinariaIntegralForm()
         pago = PagoAlquilerForm()
 
@@ -128,6 +135,7 @@ class CamposNumericosTests(TestCase):
         self.assertNotIn('value="0"', str(pago['monto']))
 
     def test_pago_permite_monto_vacio_y_lo_convierte_en_cero(self):
+        """Comprueba que un monto de pago vacío se convierte en cero."""
         formulario = PagoAlquilerForm(data={
             'concepto': 'renta',
             'monto': '',
@@ -139,6 +147,7 @@ class CamposNumericosTests(TestCase):
         self.assertEqual(formulario.cleaned_data['monto'], 0)
 
     def test_formato_visible_usa_comas_y_no_muestra_centavos(self):
+        """Comprueba el formato visible con comas y sin centavos."""
         plantilla = Template('{{ valor|entero_con_comas }}')
         self.assertEqual(
             plantilla.render(Context({'valor': 3450000})),
@@ -148,6 +157,7 @@ class CamposNumericosTests(TestCase):
 
 class DepositoManualInventarioTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para probar depósitos manuales."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-deposito@example.com', password='pass',
             rol=RolUsuario.ADMINISTRADOR,
@@ -173,6 +183,7 @@ class DepositoManualInventarioTests(TestCase):
         }
 
     def test_admin_crea_y_edita_deposito_manualmente(self):
+        """Comprueba la creación y edición administrativa del depósito."""
         crear = reverse('inventario:maquinaria_crear')
         self.assertContains(self.client.get(crear), 'name="deposito_garantia"')
         respuesta = self.client.post(crear, self.datos)
@@ -194,6 +205,7 @@ class DepositoManualInventarioTests(TestCase):
         self.assertEqual(unidad.fecha_adquisicion, date(2024, 2, 15))
 
     def test_deposito_negativo_no_se_acepta(self):
+        """Comprueba que se rechaza un depósito negativo."""
         self.datos['deposito_garantia'] = '-1'
         respuesta = self.client.post(reverse('inventario:maquinaria_crear'), self.datos)
         self.assertEqual(respuesta.status_code, 200)
@@ -201,6 +213,7 @@ class DepositoManualInventarioTests(TestCase):
         self.assertFalse(Maquinaria.objects.filter(codigo='MAN-01').exists())
 
     def test_solo_edicion_conserva_datos_registrados(self):
+        """Comprueba que la edición conserva los datos ya registrados."""
         maquinaria = Maquinaria.objects.create(
             categoria=self.categoria, codigo='EDIT-01', nombre='Equipo registrado',
             tarifa_diaria=1000, tarifa_semanal=5000, tarifa_mensual=15000,
@@ -220,6 +233,7 @@ class DepositoManualInventarioTests(TestCase):
 
 class HistorialMaquinariaTests(TestCase):
     def setUp(self):
+        """Prepara usuarios, maquinaria e historial para las pruebas de acceso."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='historial-admin@example.com', password='pass',
             rol=RolUsuario.ADMINISTRADOR,
@@ -310,6 +324,7 @@ class HistorialMaquinariaTests(TestCase):
         )
 
     def test_admin_ve_historial_financiero_y_mantenimientos_centralizados(self):
+        """Comprueba que el administrador ve ambos historiales centralizados."""
         self.client.force_login(self.admin)
 
         respuesta = self.client.get(self.url)
@@ -327,6 +342,7 @@ class HistorialMaquinariaTests(TestCase):
         self.assertEqual(respuesta.context['total_invertido_mantenimiento'], 500)
 
     def test_historial_financiero_no_se_expone_a_clientes(self):
+        """Comprueba que los clientes no acceden al historial financiero."""
         self.client.force_login(self.otro_cliente)
 
         respuesta = self.client.get(self.url)
@@ -336,6 +352,7 @@ class HistorialMaquinariaTests(TestCase):
         self.assertNotContains(respuesta, 'Historial de mantenimiento y reparaciones')
 
     def test_tecnico_ve_mantenimiento_sin_datos_financieros_de_clientes(self):
+        """Comprueba el acceso técnico al mantenimiento sin datos financieros."""
         self.client.force_login(self.tecnico)
 
         respuesta = self.client.get(self.url)

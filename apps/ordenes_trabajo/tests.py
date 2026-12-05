@@ -16,6 +16,7 @@ from .models import (
 
 class OrdenTrabajoTests(TestCase):
     def setUp(self):
+        """Prepara usuarios, unidades y órdenes para las pruebas de trabajo."""
         self.administrador = UsuarioPersonalizado.objects.create_user(
             email='admin-ordenes@example.com',
             password='test-password',
@@ -61,6 +62,7 @@ class OrdenTrabajoTests(TestCase):
         )
 
     def test_bandeja_y_detalle_solo_muestran_ordenes_asignadas_al_tecnico(self):
+        """Comprueba que el técnico solo ve las órdenes que tiene asignadas."""
         self.client.force_login(self.otro_tecnico)
         respuesta = self.client.get(reverse('ordenes_trabajo:lista'))
         self.assertEqual(respuesta.status_code, 200)
@@ -87,6 +89,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, 'SERIE-OT-001')
 
     def test_registrar_mantenimiento_preselecciona_la_unidad_del_enlace(self):
+        """Comprueba la preselección de la unidad al registrar mantenimiento."""
         self.client.force_login(self.tecnico)
         respuesta = self.client.get(
             reverse('mantenimiento:mantenimiento_registrar'),
@@ -100,6 +103,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, 'data-autosave-keep-initial')
 
     def datos_informe(self):
+        """Construye datos válidos para enviar un informe técnico."""
         return {
             'avance-estado': 'reparacion',
             'avance-dias_estimados': '3',
@@ -114,6 +118,7 @@ class OrdenTrabajoTests(TestCase):
         }
 
     def test_borrador_parcial_se_recupera_sin_publicar_y_se_finaliza_en_un_envio(self):
+        """Comprueba la recuperación del borrador y su finalización posterior."""
         self.client.force_login(self.tecnico)
         url = reverse('ordenes_trabajo:informe', args=[self.orden.pk])
         datos = self.datos_informe()
@@ -156,6 +161,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, 'Equipo probado y operativo.')
 
     def test_informe_incompleto_no_publica_y_repuestos_pendientes_no_bloquean(self):
+        """Comprueba la validación del informe y el tratamiento de repuestos pendientes."""
         self.client.force_login(self.tecnico)
         url = reverse('ordenes_trabajo:informe', args=[self.orden.pk])
         datos = self.datos_informe()
@@ -182,6 +188,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertEqual(solicitud.estado, 'aprobada')
 
     def test_guardar_avance_publica_historial_y_limpia_borrador_sin_finalizar(self):
+        """Comprueba que el avance publica historial y limpia el borrador sin cerrar."""
         self.client.force_login(self.tecnico)
         url = reverse('ordenes_trabajo:informe', args=[self.orden.pk])
         borrador = self.datos_informe()
@@ -226,6 +233,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, 'Diagnóstico inicial realizado.')
 
     def test_informe_respeta_asignacion_y_otras_ordenes_abiertas(self):
+        """Comprueba la asignación del informe y la coexistencia de órdenes abiertas."""
         url = reverse('ordenes_trabajo:informe', args=[self.orden.pk])
         datos = self.datos_informe()
         datos['accion'] = 'finalizar'
@@ -243,6 +251,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertEqual(self.unidad.estado, 'Mantenimiento')
 
     def test_estado_finalizada_en_borrador_y_cierre_controlado(self):
+        """Comprueba que elegir finalizada en el borrador no sustituye el cierre."""
         self.client.force_login(self.tecnico)
         detalle = reverse('ordenes_trabajo:detalle', args=[self.orden.pk])
         url = reverse('ordenes_trabajo:informe', args=[self.orden.pk])
@@ -275,6 +284,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertFalse(BorradorOrden.objects.filter(mantenimiento=self.orden).exists())
 
     def test_finalizacion_exige_checklist_y_programa_proximo_servicio(self):
+        """Comprueba el checklist obligatorio y la programación del próximo servicio."""
         self.client.force_login(self.tecnico)
         respuesta = self.client.post(
             reverse('ordenes_trabajo:actualizar', args=[self.orden.pk]),
@@ -344,6 +354,7 @@ class OrdenTrabajoTests(TestCase):
         )
 
     def test_horometro_no_puede_disminuir(self):
+        """Comprueba que la lectura del horómetro no puede disminuir."""
         self.client.force_login(self.tecnico)
         respuesta = self.client.post(
             reverse('ordenes_trabajo:actualizar', args=[self.orden.pk]),
@@ -361,6 +372,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, 'no puede ser menor')
 
     def test_borrador_rechaza_horometro_menor_sin_perder_datos(self):
+        """Comprueba el rechazo de una lectura menor sin perder el borrador."""
         self.client.force_login(self.tecnico)
         datos = self.datos_informe()
         datos.update({
@@ -379,6 +391,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertEqual(self.unidad.horas_uso, 100)
 
     def test_estimacion_en_diagnostico_y_reparacion(self):
+        """Comprueba cuándo se requiere estimación en diagnóstico y reparación."""
         self.client.force_login(self.tecnico)
         url = reverse('ordenes_trabajo:actualizar', args=[self.orden.pk])
         datos = {'estado': 'diagnostico', 'horas_trabajo': '0',
@@ -403,6 +416,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertContains(respuesta, self.orden.fecha_estimada_fin.strftime('%d/%m/%Y'))
 
     def test_tecnico_puede_agregar_comentario_a_la_orden(self):
+        """Comprueba que el técnico asignado puede comentar la orden."""
         self.client.force_login(self.tecnico)
         respuesta = self.client.post(
             reverse('ordenes_trabajo:comentar', args=[self.orden.pk]),
@@ -420,6 +434,7 @@ class OrdenTrabajoTests(TestCase):
         )
 
     def test_administrador_solo_consulta_el_detalle_de_la_orden(self):
+        """Comprueba que el administrador consulta el detalle sin operar la orden."""
         self.client.force_login(self.administrador)
         respuesta = self.client.get(
             reverse('ordenes_trabajo:detalle', args=[self.orden.pk]),
@@ -465,6 +480,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertEqual(SolicitudRepuesto.objects.count(), 0)
 
     def test_tecnico_puede_consultar_inventario_sin_acciones_administrativas(self):
+        """Comprueba la consulta técnica del inventario sin acciones administrativas."""
         Repuesto.objects.create(
             codigo='REP-T-001',
             nombre='Filtro de prueba',
@@ -480,6 +496,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertNotContains(respuesta, 'Confirmar recepción')
 
     def test_recepcion_suma_existencia_y_consumo_la_descuenta(self):
+        """Comprueba que la recepción suma existencia y el consumo la reduce."""
         self.client.force_login(self.tecnico)
         datos_solicitud = {
             'repuestos-TOTAL_FORMS': '1',
@@ -539,6 +556,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertEqual(ConsumoRepuesto.objects.get().cantidad, Decimal('1'))
 
     def test_tecnico_recibe_solicitud_aprobada_y_finaliza_orden(self):
+        """Comprueba la recepción técnica de una solicitud aprobada y el cierre."""
         self.client.force_login(self.tecnico)
         self.client.post(
             reverse('ordenes_trabajo:solicitar_repuestos', args=[self.orden.pk]),
@@ -592,6 +610,7 @@ class OrdenTrabajoTests(TestCase):
 
 
     def test_solo_tecnico_asignado_puede_recibir_y_no_puede_aprobar(self):
+        """Comprueba los permisos de recepción y aprobación de solicitudes."""
         solicitud = SolicitudRepuesto.objects.create(
             mantenimiento=self.orden, solicitada_por=self.tecnico, estado='pendiente',
         )
@@ -616,6 +635,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertFalse(EntradaRepuesto.objects.exists())
 
     def test_error_de_unidad_revierte_recepcion_completa(self):
+        """Comprueba que un error de unidad revierte toda la recepción."""
         solicitud = SolicitudRepuesto.objects.create(
             mantenimiento=self.orden, solicitada_por=self.tecnico, estado='aprobada',
         )
@@ -646,6 +666,7 @@ class OrdenTrabajoTests(TestCase):
         self.assertFalse(solicitud.detalles.filter(repuesto__isnull=False).exists())
 
     def test_tecnico_no_puede_recibir_en_orden_finalizada(self):
+        """Comprueba que una orden finalizada no admite recepciones técnicas."""
         solicitud = SolicitudRepuesto.objects.create(
             mantenimiento=self.orden, solicitada_por=self.tecnico, estado='aprobada',
         )

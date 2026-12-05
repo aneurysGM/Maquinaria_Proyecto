@@ -10,4 +10,5 @@ class EspecialidadTecnica(models.Model):
         verbose_name_plural = 'especialidades técnicas'
 
     def __str__(self):
+        """Representa la especialidad por su nombre."""
         return self.nombre

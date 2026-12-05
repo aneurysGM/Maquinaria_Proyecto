@@ -7,7 +7,7 @@
 <div class="container-fluid px-0">
     <div class="mb-4">
         <h1 class="h3 fw-bold text-dark mb-1">Cambiar contraseña</h1>
-        {% if request.user.primer_inicio_sesion %}
+        {# En el primer inicio se exige el cambio y no se ofrece cancelaci?n. #}{% if request.user.primer_inicio_sesion %}
         <p class="text-secondary mb-0">Por seguridad, debes establecer y confirmar una nueva contraseña antes de continuar.</p>
         {% else %}
         <p class="text-secondary mb-0">Escribe tu contraseña actual y confirma la nueva.</p>
@@ -16,7 +16,7 @@
 
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-lg-5">
-            <form method="post" novalidate>
+            {# Recoge la contrase?a actual y la nueva y muestra los errores de validaci?n. #}<form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}
                 <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>

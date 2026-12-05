@@ -21,6 +21,7 @@
         <h2 class="h5 mr-addr-title">Dirección de entrega</h2>
     </div>
 
+    {# Muestra la dirección confirmada o el estado pendiente del alquiler. #}
     {% if solicitud.direccion_entrega_confirmada %}
     <div class="mr-addr-box mb-3">
         {% if solicitud.nombre_direccion_entrega %}<p class="mr-addr-name mb-2"><i class="bi bi-bookmark-star-fill" aria-hidden="true"></i>{{ solicitud.nombre_direccion_entrega }}</p>{% endif %}

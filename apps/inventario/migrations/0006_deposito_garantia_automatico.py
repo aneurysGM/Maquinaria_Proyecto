@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def recalcular_depositos(apps, schema_editor):
+    """Calcula el depósito de cada maquinaria a partir de su costo de adquisición."""
     Maquinaria = apps.get_model('inventario', 'Maquinaria')
     for maquinaria in Maquinaria.objects.all().iterator():
         maquinaria.deposito_garantia = (

@@ -14,6 +14,7 @@ from apps.ordenes_trabajo.models import Repuesto, SolicitudRepuesto
 @login_required(login_url='cuentas:login')
 @require_safe
 def repuestos_lista(request):
+    """Muestra repuestos y solicitudes visibles según el rol del personal."""
     if not (request.user.es_administrador or request.user.es_tecnico):
         raise PermissionDenied('Solo el personal administrativo y técnico puede consultar repuestos.')
 
@@ -37,6 +38,7 @@ def repuestos_lista(request):
 @login_required(login_url='cuentas:login')
 @require_safe
 def repuesto_crear(request):
+    """Presenta al administrador el formulario de registro de repuestos."""
     if not request.user.es_administrador:
         raise PermissionDenied
     return render(request, 'Repuestos_Inventario/repuesto_form.html', {
@@ -47,6 +49,7 @@ def repuesto_crear(request):
 @login_required(login_url='cuentas:login')
 @require_POST
 def repuesto_guardar(request):
+    """Valida y registra un repuesto sin existencia inicial."""
     if not request.user.es_administrador:
         raise PermissionDenied
     form = RepuestoForm(request.POST)
@@ -74,6 +77,7 @@ def repuesto_guardar(request):
 @login_required(login_url='cuentas:login')
 @require_POST
 def repuesto_entrada(request, repuesto_id):
+    """Suma una entrada validada a la existencia de un repuesto."""
     if not request.user.es_administrador:
         raise PermissionDenied
     form = EntradaRepuestoForm(request.POST)

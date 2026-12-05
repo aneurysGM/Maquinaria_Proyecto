@@ -11,6 +11,7 @@ class Command(BaseCommand):
     help = 'Cierra el periodo de ingresos y guarda su Excel en el servidor.'
 
     def handle(self, *args, **options):
+        """Ejecuta el cierre automático una vez el último día del mes y guarda el Excel."""
         hoy = timezone.localdate()
         inicio_mes_siguiente = (hoy.replace(day=28) + timedelta(days=4)).replace(day=1)
         ultimo_dia = inicio_mes_siguiente - timedelta(days=1)

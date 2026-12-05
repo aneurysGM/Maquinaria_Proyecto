@@ -5,6 +5,7 @@ from django.utils import timezone
 
 
 def crear_periodo_inicial(apps, schema_editor):
+    """Crea el período activo al inicio del mes si todavía no existe."""
     CierreMensual = apps.get_model('cierre_mensual', 'CierreMensual')
     cierres = CierreMensual.objects.using(schema_editor.connection.alias)
     if cierres.filter(activo=True).exists():

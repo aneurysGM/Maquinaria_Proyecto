@@ -2,6 +2,7 @@ from django.db import migrations, models
 
 
 def reactivar_cuentas_suspendidas(apps, schema_editor):
+    """Reactiva las cuentas con una suspensi?n registrada antes de eliminar el campo."""
     UsuarioPersonalizado = apps.get_model('cuentas', 'UsuarioPersonalizado')
     UsuarioPersonalizado.objects.filter(
         suspension_hasta__isnull=False,

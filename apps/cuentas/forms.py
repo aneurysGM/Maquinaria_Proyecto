@@ -43,6 +43,7 @@ class VerificarCodigoRecuperacionForm(forms.Form):
     )
 
     def clean_codigo(self):
+        """Rechaza c?digos que no est?n formados por d?gitos ASCII."""
         codigo = self.cleaned_data['codigo'].strip()
         if not codigo.isascii() or not codigo.isdigit():
             raise forms.ValidationError('El código debe contener seis números.')
@@ -51,6 +52,7 @@ class VerificarCodigoRecuperacionForm(forms.Form):
 
 class NuevaContrasenaRecuperacionForm(SetPasswordForm):
     def __init__(self, *args, **kwargs):
+        """Configura el estilo y autocompletado de los campos de contrase?a nueva."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
@@ -93,6 +95,7 @@ class RegistroClienteForm(UserCreationForm):
         }
 
     def save(self, commit=True):
+        """Asigna privilegios al primer usuario o el rol de cliente y guarda si se solicita."""
         user = super().save(commit=False)
         
         # Comprobamos si es el primer usuario registrado en todo el sistema

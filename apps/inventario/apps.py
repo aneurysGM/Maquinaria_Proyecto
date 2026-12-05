@@ -28,5 +28,6 @@ class InventarioConfig(AppConfig):
     name = 'apps.inventario'
 
     def ready(self):
+        """Conecta la creación de categorías predeterminadas tras migrar."""
         # Conecta la señal para que se ejecute justo después de hacer un 'migrate'
         post_migrate.connect(poblar_categorias_por_defecto, sender=self)

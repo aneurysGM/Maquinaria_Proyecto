@@ -15,6 +15,7 @@ from .models import Mantenimiento
 
 class UnidadMantenimientoChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, unidad):
+        """Describe la unidad con su maquinaria, serie y estado."""
         return (
             f'Código: {unidad.maquinaria.codigo} · {unidad.maquinaria.nombre} '
             f'· Serie: {unidad.numero_serie} · Estado: {unidad.estado}'
@@ -23,6 +24,7 @@ class UnidadMantenimientoChoiceField(forms.ModelChoiceField):
 
 class TecnicoChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, tecnico):
+        """Identifica al técnico y muestra su especialidad."""
         return f'{tecnico.get_full_name() or tecnico.email} · {tecnico.especialidad or "Sin especialidad"}'
 
 
@@ -71,6 +73,7 @@ class MantenimientoForm(forms.Form):
     )
 
     def __init__(self, *args, usuario, **kwargs):
+        """Configura las unidades y técnicos seleccionables para el usuario."""
         super().__init__(*args, **kwargs)
         self.usuario = usuario
         self.tecnicos_disponibles = UsuarioPersonalizado.objects.filter(
@@ -95,6 +98,7 @@ class MantenimientoForm(forms.Form):
 
     @transaction.atomic
     def save(self, *, request=None):
+        """Verifica permisos y registra el mantenimiento con su unidad y autor."""
         # Validar permisos de técnico o administrador
         usuario = UsuarioPersonalizado.objects.select_for_update().get(pk=self.usuario.pk)
         permisos = permisos_panel(usuario)

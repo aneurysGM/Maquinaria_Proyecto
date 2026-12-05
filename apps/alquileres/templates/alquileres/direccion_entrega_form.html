@@ -71,6 +71,7 @@
 
     <section class="card mr-panel">
         <div class="card-body p-4 p-lg-5">
+            {# Permite elegir entre una dirección guardada y una nueva. #}
             {% if form.tiene_guardadas %}
             <nav class="mr-tabs d-flex flex-wrap gap-2 mb-4" aria-label="Tipo de dirección">
                 <a class="btn {% if form.modo == 'guardada' %}is-active{% endif %}" href="?tipo=guardada"{% if form.modo == 'guardada' %} aria-current="page"{% endif %}><i class="bi bi-bookmark-star me-1" aria-hidden="true"></i>Usar dirección guardada</a>
@@ -78,6 +79,7 @@
             </nav>
             {% endif %}
 
+            {# Confirma la dirección de entrega y muestra errores de validación. #}
             <form method="post" class="mr-form">
                 {% csrf_token %}{{ form.tipo }}
                 {{ form.non_field_errors }}{{ form.tipo.errors }}

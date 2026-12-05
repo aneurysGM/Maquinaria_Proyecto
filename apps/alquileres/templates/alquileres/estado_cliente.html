@@ -1,3 +1,4 @@
+{# Distingue visualmente el estado del alquiler mostrado al cliente. #}
 {% with estado=solicitud.estado_cliente %}
 <span class="badge {% if estado == 'Rechazado' or estado == 'Vencido' %}text-bg-danger{% elif estado == 'Cancelada' %}text-bg-secondary{% elif estado == 'Pendiente de aprobación' or estado == 'Requiere respuesta' or estado == 'Pendiente de dirección de entrega' or estado == 'Transferencia en revisión' %}text-bg-warning{% elif estado == 'Pendiente de pago' %}bg-primary-subtle text-primary-emphasis{% elif estado == 'Aplazada' %}bg-info-subtle text-info-emphasis{% elif estado == 'Devuelto' %}text-white{% else %}text-bg-success{% endif %}"{% if estado == 'Devuelto' %} style="background-color: #343A40;"{% endif %}>{{ estado }}</span>
 {% endwith %}

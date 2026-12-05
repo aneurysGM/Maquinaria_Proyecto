@@ -1,3 +1,5 @@
+"""Rutas del índice y detalle de reportes."""
+
 from django.urls import path
 
 from . import reportes

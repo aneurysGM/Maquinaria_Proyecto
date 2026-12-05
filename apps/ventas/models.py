@@ -21,6 +21,7 @@ class CuentaBancariaEmpresa(models.Model):
         verbose_name_plural = 'cuentas bancarias de la empresa'
 
     def __str__(self):
+        """Representa la cuenta mediante el banco y su número."""
         return f'{self.banco} · {self.numero_cuenta}'
 
 
@@ -54,10 +55,12 @@ class PresupuestoAlquiler(models.Model):
 
     @property
     def importe_total(self):
+        """Suma renta, depósito y mora registrada del presupuesto."""
         return self.importe_renta + self.deposito_garantia + self.mora_total
 
     @property
     def mora_aplicable(self):
+        """Obtiene la mora registrada o calcula la vigente según la política y el retorno."""
         solicitud = self.solicitud
         if solicitud.fecha_retorno or not solicitud.politica_mora_aplica:
             return self.mora_total
@@ -65,51 +68,62 @@ class PresupuestoAlquiler(models.Model):
 
     @property
     def importe_total_actual(self):
+        """Suma renta, depósito y mora aplicable en el momento actual."""
         return self.importe_renta + self.deposito_garantia + self.mora_aplicable
 
     @property
     def total_pagado(self):
+        """Suma todos los pagos registrados del presupuesto."""
         return self.pagos.aggregate(total=Sum('monto'))['total'] or 0
 
     @property
     def saldo_pendiente(self):
+        """Suma los saldos pendientes usando la mora registrada."""
         return (self.renta_pendiente + self.deposito_pendiente
                 + self.saldo_por_concepto('mora', actual=False))
 
     @property
     def saldo_pendiente_actual(self):
+        """Suma los saldos pendientes usando la mora aplicable actual."""
         return self.renta_pendiente + self.deposito_pendiente + self.saldo_por_concepto('mora')
 
     def pagado_por_concepto(self, concepto):
+        """Suma los pagos registrados para el concepto indicado."""
         return sum((p.monto for p in self.pagos.all() if p.concepto == concepto), 0)
 
     def saldo_por_concepto(self, concepto, *, actual=True):
+        """Calcula el saldo no negativo del concepto usando la mora elegida."""
         limite = {'renta': self.importe_renta, 'deposito': self.deposito_garantia,
                   'mora': self.mora_aplicable if actual else self.mora_total}[concepto]
         return max(limite - self.pagado_por_concepto(concepto), 0)
 
     @property
     def renta_pendiente(self):
+        """Devuelve el saldo pendiente de renta."""
         return self.saldo_por_concepto('renta')
 
     @property
     def deposito_pendiente(self):
+        """Devuelve el saldo pendiente del depósito de garantía."""
         return self.saldo_por_concepto('deposito')
 
     @property
     def deposito_reembolsado(self):
+        """Suma los reembolsos de depósito registrados."""
         return self.reembolsos_deposito.aggregate(
             total=Sum('monto')
         )['total'] or 0
 
     @property
     def deposito_pagado(self):
+        """Suma los pagos recibidos por depósito."""
         return self.pagos.filter(
             concepto='deposito'
         ).aggregate(total=Sum('monto'))['total'] or 0
 
     @property
     def deposito_por_reembolsar(self):
+        """Calcula el depósito recibido que aún no se ha reembolsado."""
         return max(
             self.deposito_pagado - self.deposito_reembolsado,
             0,
@@ -117,12 +131,14 @@ class PresupuestoAlquiler(models.Model):
 
     @property
     def renta_reembolsada(self):
+        """Suma los reembolsos de renta registrados."""
         return self.reembolsos_renta.aggregate(
             total=Sum('monto')
         )['total'] or 0
 
     @property
     def renta_por_reembolsar(self):
+        """Calcula la renta recibida que aún no se ha reembolsado."""
         return max(
             self.pagado_por_concepto('renta') - self.renta_reembolsada,
             0,
@@ -130,6 +146,7 @@ class PresupuestoAlquiler(models.Model):
 
     @property
     def tarifa_diaria_equivalente(self):
+        """Convierte la tarifa del plan a su equivalente diario."""
         if self.solicitud.plan == 'semanal':
             return self.tarifa_periodo / Decimal('7')
         if self.solicitud.plan == 'mensual':
@@ -137,6 +154,7 @@ class PresupuestoAlquiler(models.Model):
         return self.tarifa_periodo
 
     def calcular_mora(self, dias_atraso):
+        """Calcula la mora por días de atraso con las tasas de cada tramo."""
         primeros_dias = min(max(dias_atraso, 0), 3)
         dias_adicionales = max(dias_atraso - 3, 0)
         factor = Decimal(primeros_dias) * Decimal('0.10')
@@ -146,6 +164,7 @@ class PresupuestoAlquiler(models.Model):
         ))
 
     def __str__(self):
+        """Representa el presupuesto y su solicitud mediante sus identificadores."""
         return f'Presupuesto #{self.pk} - Solicitud #{self.solicitud_id}'
 
 
@@ -191,6 +210,7 @@ class PagoAlquiler(models.Model):
         verbose_name_plural = 'pagos de alquiler'
 
     def clean(self):
+        """Impide que el pago exceda el saldo del concepto correspondiente."""
         super().clean()
         if not self.presupuesto_id or self.monto is None:
             return
@@ -210,10 +230,12 @@ class PagoAlquiler(models.Model):
             })
 
     def save(self, *args, **kwargs):
+        """Valida el pago completo antes de guardarlo."""
         self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):
+        """Representa el pago por su monto y presupuesto."""
         return f'Pago de {self.monto} para el presupuesto #{self.presupuesto_id}'
 
 
@@ -286,6 +308,7 @@ class TransferenciaPago(models.Model):
         ]
 
     def __str__(self):
+        """Representa la transferencia por su identificador y estado."""
         return f'Transferencia #{self.pk} · {self.get_estado_display()}'
 
 
@@ -343,6 +366,7 @@ class ReembolsoDeposito(models.Model):
         verbose_name_plural = 'reembolsos de depósitos'
 
     def clean(self):
+        """Valida el estado de la solicitud y el saldo reembolsable del depósito."""
         super().clean()
         if not self.presupuesto_id or self.monto is None:
             return
@@ -370,10 +394,12 @@ class ReembolsoDeposito(models.Model):
             })
 
     def save(self, *args, **kwargs):
+        """Valida el reembolso de depósito antes de guardarlo."""
         self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):
+        """Representa el reembolso de depósito por monto y presupuesto."""
         return f'Reembolso de {self.monto} para el presupuesto #{self.presupuesto_id}'
 
 
@@ -406,6 +432,7 @@ class ReembolsoRenta(models.Model):
         verbose_name_plural = 'reembolsos de renta'
 
     def clean(self):
+        """Valida la cancelación por mantenimiento y el saldo reembolsable de renta."""
         super().clean()
         if not self.presupuesto_id or self.monto is None:
             return
@@ -428,8 +455,10 @@ class ReembolsoRenta(models.Model):
             })
 
     def save(self, *args, **kwargs):
+        """Valida el reembolso de renta antes de guardarlo."""
         self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):
+        """Representa el reembolso de renta por monto y presupuesto."""
         return f'Reembolso de renta de {self.monto} para el presupuesto #{self.presupuesto_id}'

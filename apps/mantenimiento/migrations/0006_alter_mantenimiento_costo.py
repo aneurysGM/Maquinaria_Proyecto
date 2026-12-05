@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def redondear_costos(apps, schema_editor):
+    """Redondea los costos de mantenimiento a enteros antes de cambiar el campo."""
     Mantenimiento = apps.get_model('mantenimiento', 'Mantenimiento')
     for mantenimiento in Mantenimiento.objects.all().iterator():
         valor = Decimal(str(mantenimiento.costo or 0))

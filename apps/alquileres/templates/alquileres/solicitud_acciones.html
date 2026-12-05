@@ -1,4 +1,5 @@
 {% load l10n %}
+{# Habilita acciones administrativas según la etapa y los pagos. #}
 {% if es_administrador %}
     {% if solicitud.estado == 'Pendiente' and not solicitud.fecha_aviso_disponibilidad %}
     <div class="d-flex flex-wrap align-items-center gap-2 mr-actions">
@@ -32,6 +33,7 @@
         <div class="col-md-2 d-grid"><button class="btn btn-sm mr-btn-k" type="submit">Registrar retorno</button></div>
     </form>
     {% endif %}
+{# Ofrece al cliente dirección, aplazamiento o cancelación según corresponda. #}
 {% elif es_cliente %}
     {% if solicitud.pendiente_direccion_entrega %}
     <a class="btn btn-primary mt-3" href="{% url 'alquileres:solicitud_direccion_entrega' solicitud.pk %}"><i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>Indicar dirección de entrega</a>

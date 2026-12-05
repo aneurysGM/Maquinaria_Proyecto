@@ -1,3 +1,5 @@
+"""Generación de archivos Excel para los reportes."""
+
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -13,10 +15,12 @@ CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.shee
 
 
 def _es_decimal_seguro(valor):
+    """Indica si el decimal cabe en la precisión numérica de Excel."""
     return len(valor.normalize().as_tuple().digits) <= 15
 
 
 def _valor_celda(celda, valor):
+    """Asigna y formatea un valor, preservando fechas y decimales especiales."""
     if isinstance(valor, datetime):
         if valor.tzinfo is not None:
             valor = valor.replace(tzinfo=None)
@@ -54,6 +58,7 @@ def _valor_celda(celda, valor):
 
 
 def exportar_excel(tipo, titulo, encabezados, filas, total, etiqueta_total='Total de costos'):
+    """Devuelve un XLSX descargable con filas, filtros y total opcional."""
     libro = Workbook()
     hoja = libro.active
     hoja.title = tipo[:31]

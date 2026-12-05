@@ -12,7 +12,7 @@
 
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-lg-5">
-            <form method="post" novalidate>
+            {# Recoge las contrase?as y presenta las ayudas y errores de validaci?n. #}<form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}
                 <div class="alert alert-danger">{{ form.non_field_errors }}</div>

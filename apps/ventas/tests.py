@@ -22,6 +22,7 @@ from .views import datos_revision
 
 class TransferenciaBancariaTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-transferencia@example.com',
             password='pass',
@@ -70,6 +71,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def comprobante(self, nombre='comprobante.png'):
+        """Crea un archivo de comprobante para la prueba."""
         salida = BytesIO()
         Image.new('RGB', (20, 20), color='white').save(salida, format='PNG')
         return SimpleUploadedFile(
@@ -79,6 +81,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def enviar_transferencia(self):
+        """Envía una transferencia de prueba con sus comprobantes."""
         self.client.force_login(self.cliente)
         return self.client.post(
             reverse(
@@ -97,6 +100,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def test_transferencia_solo_se_habilita_despues_de_aprobar(self):
+        """Comprueba que la transferencia se habilita al aprobar la solicitud."""
         self.solicitud.estado = 'Pendiente'
         self.solicitud.save(update_fields=['estado'])
         self.client.force_login(self.cliente)
@@ -116,6 +120,7 @@ class TransferenciaBancariaTests(TestCase):
         self.assertFalse(TransferenciaPago.objects.exists())
 
     def test_cliente_envia_varios_comprobantes_sin_registrar_pago_antes(self):
+        """Comprueba el envío de varios comprobantes sin registrar pagos anticipados."""
         respuesta = self.enviar_transferencia()
 
         transferencia = TransferenciaPago.objects.get()
@@ -145,6 +150,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def test_cliente_agrega_comprobantes_mientras_transferencia_esta_pendiente(self):
+        """Comprueba que el cliente puede añadir comprobantes a una transferencia pendiente."""
         self.enviar_transferencia()
         transferencia = TransferenciaPago.objects.get()
         self.client.force_login(self.cliente)
@@ -166,6 +172,7 @@ class TransferenciaBancariaTests(TestCase):
         self.assertEqual(TransferenciaPago.objects.count(), 1)
 
     def test_cliente_reemplaza_comprobante_rechazado_sin_crear_otro(self):
+        """Comprueba que el cliente reemplaza un comprobante rechazado sin duplicarlo."""
         self.enviar_transferencia()
         transferencia = TransferenciaPago.objects.get()
         comprobante = transferencia.comprobantes.first()
@@ -197,6 +204,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def test_pago_parcial_detecta_el_deposito_pendiente(self):
+        """Comprueba que se detecta el depósito pendiente tras un pago parcial."""
         PagoAlquiler.objects.create(
             presupuesto=self.presupuesto,
             concepto='renta',
@@ -214,6 +222,7 @@ class TransferenciaBancariaTests(TestCase):
         self.assertContains(detalle, 'RD$500')
 
     def test_cliente_envia_renta_y_deposito_separados_para_una_sola_revision(self):
+        """Comprueba el envío de renta y depósito separados para una sola revisión."""
         self.client.force_login(self.cliente)
         respuesta = self.client.post(
             reverse('ventas:transferencia_enviar', args=[self.presupuesto.pk]),
@@ -242,6 +251,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def test_pago_separado_exige_comprobante_del_concepto_restante(self):
+        """Comprueba que los pagos separados exigen el comprobante del concepto restante."""
         self.client.force_login(self.cliente)
 
         respuesta = self.client.post(
@@ -259,6 +269,7 @@ class TransferenciaBancariaTests(TestCase):
         self.assertFalse(TransferenciaPago.objects.exists())
 
     def test_admin_rechaza_y_cliente_puede_volver_a_enviar(self):
+        """Comprueba el rechazo administrativo y el reenvío por parte del cliente."""
         self.enviar_transferencia()
         transferencia = TransferenciaPago.objects.get()
         self.client.force_login(self.admin)
@@ -290,6 +301,7 @@ class TransferenciaBancariaTests(TestCase):
         )
 
     def test_admin_aprueba_registra_pago_y_confirma_reserva(self):
+        """Comprueba la aprobación, registro del pago y confirmación de la reserva."""
         self.enviar_transferencia()
         transferencia = TransferenciaPago.objects.get()
         self.client.force_login(self.admin)

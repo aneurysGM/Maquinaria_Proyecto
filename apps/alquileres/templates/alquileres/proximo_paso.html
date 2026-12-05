@@ -1,3 +1,4 @@
+{# Explica el siguiente paso según el estado y el rol del usuario. #}
 {% with estado=solicitud.estado_cliente %}
 {% if estado == 'Pendiente de aprobación' %}<p class="mr-msg mr-msg--info"><i class="bi bi-hourglass-split" aria-hidden="true"></i><span>Tu solicitud está en revisión.</span></p>
 {% elif estado == 'Requiere respuesta' %}<p class="mr-msg mr-msg--attn"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i><span>La maquinaria no estará disponible en estas fechas. Lee el motivo y elige aplazar o cancelar la solicitud.</span></p>
@@ -12,6 +13,7 @@
 {% elif estado == 'Cancelada' %}<p class="mr-msg"><i class="bi bi-slash-circle" aria-hidden="true"></i><span>La solicitud fue cancelada.</span></p>
 {% elif estado == 'Vencido' %}<p class="mr-msg mr-msg--danger"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Terminó el plazo para completar el pago inicial. {% if es_administrador %}Puedes avisar al cliente por si todavía le interesa la maquinaria.{% else %}Puedes volver a solicitar con nuevas fechas.{% endif %}</span></p>
 {% endif %}
+{# Ofrece el motivo del rechazo o las acciones para una solicitud vencida. #}
 {% if estado == 'Rechazado' %}
 {% if es_detalle %}
 <button class="btn btn-sm btn-outline-danger mt-3" type="button" id="alternar-motivo-rechazo" aria-expanded="false" aria-controls="motivo-rechazo"><i class="bi bi-eye me-1" aria-hidden="true"></i>Ver motivo</button>

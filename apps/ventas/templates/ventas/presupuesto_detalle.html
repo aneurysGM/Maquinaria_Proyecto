@@ -24,6 +24,7 @@
         {% include 'alquileres/estado_cliente.html' %}
     </div>
     <div class="mb-4">{% include 'alquileres/proximo_paso.html' %}</div>
+    {# Guía al cliente para confirmar la dirección después del pago. #}
     {% if solicitud.pendiente_direccion_entrega %}
     {% include 'alquileres/direccion_entrega_resumen.html' %}
     {% if es_cliente and not es_administrador %}
@@ -60,6 +61,7 @@
                     <h2 class="h5 mb-0">Pagos registrados</h2>
                 </div>
                 <div class="table-responsive">
+                    {# Lista los pagos registrados y sus conceptos. #}
                     <table class="table table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr><th class="ps-3">Fecha</th><th>Concepto</th><th>Metodo</th><th>Referencia</th><th class="text-end pe-3">Monto</th></tr>
@@ -82,6 +84,7 @@
             </section>
 
             {% if solicitud.estado == 'Aprobada' or presupuesto.transferencias.all %}
+            {# Reúne transferencias, comprobantes y acciones de revisión. #}
             <section class="card border-0 shadow-sm mt-4">
                 <div class="card-header bg-white py-3">
                     <h2 class="h5 mb-0">Transferencias bancarias</h2>
@@ -113,6 +116,7 @@
                                     <img class="img-fluid rounded border" src="{{ comprobante.imagen.url }}" alt="Comprobante de transferencia {{ forloop.counter }}">
                                 </a>
                                 {% if request.user.es_cliente and transferencia.estado == 'pendiente' or request.user.es_cliente and transferencia.estado == 'rechazada' %}
+                                {# Permite al cliente reemplazar un comprobante pendiente o rechazado. #}
                                 <form class="mt-2" method="post" enctype="multipart/form-data" action="{% url 'ventas:comprobante_reemplazar' comprobante.pk %}">
                                     {% csrf_token %}
                                     <label class="form-label small fw-semibold" for="reemplazo-{{ comprobante.pk }}">Reemplazar imagen</label>
@@ -124,6 +128,7 @@
                             {% endfor %}
                         </div>
                         {% if request.user.es_cliente and transferencia.estado == 'pendiente' and transferencia.comprobantes.count < 5 %}
+                        {# Permite añadir comprobantes a una transferencia pendiente. #}
                         <form class="mt-3" method="post" enctype="multipart/form-data" action="{% url 'ventas:transferencia_comprobantes_agregar' transferencia.pk %}">
                             {% csrf_token %}
                             <label class="form-label fw-semibold" for="comprobantes-adicionales-{{ transferencia.pk }}">Agregar más comprobantes</label>
@@ -134,6 +139,7 @@
                         {% if request.user.es_administrador and transferencia.estado == 'pendiente' %}
                         <div class="row g-3 mt-2">
                             <div class="col-lg-6">
+                                {# Aprueba el pago y recoge los motivos para solicitudes afectadas. #}
                                 <form method="post" action="{% url 'ventas:transferencia_aprobar' transferencia.pk %}">
                                     {% csrf_token %}
                                     {% if not solicitud.pago_inicial_completo %}
@@ -150,6 +156,7 @@
                                 </form>
                             </div>
                             <div class="col-lg-6">
+                                {# Rechaza los comprobantes con una observación para el cliente. #}
                                 <form method="post" action="{% url 'ventas:transferencia_rechazar' transferencia.pk %}">
                                     {% csrf_token %}
                                     <label class="form-label fw-semibold" for="observacion-{{ transferencia.pk }}">Observación</label>
@@ -191,6 +198,7 @@
                             <dt class="col-sm-5 mb-0">Número de cuenta</dt><dd class="col-sm-7 mb-0">{{ cuenta_bancaria.numero_cuenta }}</dd>
                         </dl>
                     </div>
+                    {# Envía la transferencia y sus comprobantes para revisión. #}
                     <form method="post" enctype="multipart/form-data" action="{% url 'ventas:transferencia_enviar' presupuesto.pk %}">
                         {% csrf_token %}
                         {% for field in transferencia_form %}
@@ -220,6 +228,7 @@
         <div class="col-lg-5">
             <section class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white py-3">
+                    {# Resume los importes, saldos y mora del presupuesto. #}
                     <h2 class="h5 mb-0">Resumen del presupuesto</h2>
                 </div>
                 <div class="card-body">
@@ -298,6 +307,7 @@
                     {% endif %}
                     {% if request.user.es_administrador and presupuesto.deposito_por_reembolsar > 0 and solicitud.fecha_retorno or request.user.es_administrador and presupuesto.deposito_por_reembolsar > 0 and solicitud.cancelada_por_mantenimiento %}
                     <hr>
+                    {# Registra el reembolso del depósito cuando corresponde. #}
                     <form method="post" action="{% url 'ventas:reembolso_registrar' presupuesto.pk %}">
                         {% csrf_token %}
                         {% for field in reembolso_form %}
@@ -325,6 +335,7 @@
                     <p class="small mb-1">{{ reembolso.creado_en|date:"d/m/Y" }} · {{ reembolso.get_metodo_display }}{% if reembolso.referencia %} · {{ reembolso.referencia }}{% endif %} · ${{ reembolso.monto|entero_con_comas }}</p>
                     {% endfor %}
                     {% if request.user.es_administrador and presupuesto.renta_por_reembolsar > 0 %}
+                    {# Registra el reembolso de renta cuando corresponde. #}
                     <form method="post" action="{% url 'ventas:reembolso_renta_registrar' presupuesto.pk %}" class="mt-3">
                         {% csrf_token %}
                         {% for field in reembolso_renta_form %}
@@ -341,6 +352,7 @@
             <section class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Registrar pago recibido</h2></div>
                 <div class="card-body">
+                    {# Registra un pago administrativo y la revisión de reservas afectadas. #}
                     <form method="post" id="pago-recibido-form" action="{% url 'ventas:pago_registrar' presupuesto.pk %}"
                           data-renta-pendiente="{{ presupuesto.renta_pendiente|unlocalize }}" data-deposito-pendiente="{{ presupuesto.deposito_pendiente|unlocalize }}">
                         {% csrf_token %}

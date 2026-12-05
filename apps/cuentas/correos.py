@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 def configuracion_correo_disponible():
+    """Comprueba si el backend de pruebas o las credenciales de correo est?n disponibles."""
     if settings.EMAIL_BACKEND.endswith(('locmem.EmailBackend', 'console.EmailBackend')):
         return True
     return bool(
@@ -32,6 +33,7 @@ def enviar_correo(
     sender=None,
     html_contenido=None,
 ):
+    """Valida el destinatario y env?a el mensaje; devuelve falso ante errores de configuraci?n o env?o."""
     if not destinatario:
         logger.error('No se puede enviar %r: falta el destinatario.', asunto)
         return False
@@ -72,6 +74,7 @@ def enviar_correo(
 
 
 def notificar_inactivacion_cuenta(usuario, motivo='', *, request=None):
+    """Env?a el aviso de inactivaci?n y advierte en la sesi?n si falla."""
     nombre = usuario.get_full_name().strip() or usuario.email
     rol = usuario.get_rol_display()
     motivo_limpio = (motivo or '').strip()

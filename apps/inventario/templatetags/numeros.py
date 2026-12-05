@@ -7,6 +7,7 @@ register = template.Library()
 
 @register.filter
 def entero_con_comas(valor):
+    """Formatea un valor como entero con comas, redondeando los decimales."""
     if valor in (None, ''):
         return ''
     try:

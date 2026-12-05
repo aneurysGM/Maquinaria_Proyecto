@@ -23,6 +23,7 @@
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-md-5">
 
+            {# Crea o edita una categoría y conserva el estado inicial al editar. #}
             <form method="post" novalidate{% if form.instance.pk %} data-autosave-reset-initial{% endif %}>
                 {% csrf_token %}
 

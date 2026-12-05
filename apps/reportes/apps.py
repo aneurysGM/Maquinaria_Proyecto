@@ -1,3 +1,5 @@
+"""Configuración de la aplicación de reportes."""
+
 from django.apps import AppConfig
 
 

@@ -11,6 +11,7 @@ from apps.inventario.models import Categoria, Maquinaria, Unidad
 
 class EstadoClienteTests(TestCase):
     def setUp(self):
+        """Crea un administrador y un cliente para las pruebas."""
         self.administrador = UsuarioPersonalizado.objects.create_user(
             email='admin-clientes@example.com',
             password='test-password',
@@ -23,12 +24,14 @@ class EstadoClienteTests(TestCase):
         )
 
     def cambiar_estado(self, **datos):
+        """Env?a la acci?n de cambio de estado para el cliente de prueba."""
         return self.client.post(
             reverse('clientes:cliente_cambiar_estado', args=[self.cliente.pk]),
             datos,
         )
 
     def test_administrador_inactiva_y_reactiva_cliente_manualmente(self):
+        """Comprueba la inactivaci?n con motivo y la reactivaci?n por un administrador."""
         self.client.force_login(self.administrador)
 
         respuesta = self.cambiar_estado(
@@ -53,6 +56,7 @@ class EstadoClienteTests(TestCase):
         self.assertEqual(self.cliente.motivo_inactivacion, '')
 
     def test_inactivacion_exige_motivo(self):
+        """Comprueba que no se inactive al cliente sin motivo."""
         self.client.force_login(self.administrador)
 
         self.cambiar_estado(accion='inactivar', motivo=' ')
@@ -61,6 +65,7 @@ class EstadoClienteTests(TestCase):
         self.assertTrue(self.cliente.is_active)
 
     def test_cliente_no_puede_cambiar_su_propio_estado(self):
+        """Comprueba que un cliente no pueda modificar su estado."""
         self.client.force_login(self.cliente)
 
         respuesta = self.cambiar_estado(
@@ -73,6 +78,7 @@ class EstadoClienteTests(TestCase):
         self.assertTrue(self.cliente.is_active)
 
     def test_historial_muestra_los_mismos_estados_que_alquileres(self):
+        """Comprueba que el historial coincida con los estados visibles de alquiler."""
         categoria = Categoria.objects.create(nombre='Historial de clientes')
         maquinaria = Maquinaria.objects.create(
             categoria=categoria,

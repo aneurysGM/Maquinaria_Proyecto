@@ -16,4 +16,5 @@ class Marca(models.Model):
         ]
 
     def __str__(self):
+        """Devuelve el nombre de la marca."""
         return self.nombre

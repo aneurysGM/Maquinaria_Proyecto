@@ -8,6 +8,7 @@ from .especialidades import NUEVA_ESPECIALIDAD, guardar_especialidad, opciones_e
 
 class EspecialidadFormMixin:
     def __init__(self, *args, **kwargs):
+        """Carga las opciones de especialidad e incluye la actual si es necesario."""
         super().__init__(*args, **kwargs)
         opciones = opciones_especialidad()
         actual = self.initial.get('especialidad')
@@ -22,6 +23,7 @@ class EspecialidadFormMixin:
         self.order_fields(orden)
 
     def clean(self):
+        """Valida y normaliza el nombre de una especialidad nueva."""
         datos = super().clean()
         if datos.get('especialidad') == NUEVA_ESPECIALIDAD:
             nombre = ' '.join(datos.get('nueva_especialidad', '').split())
@@ -37,6 +39,7 @@ class EspecialidadFormMixin:
 
     @transaction.atomic
     def save(self, commit=True):
+        """Guarda el técnico y añade su especialidad al catálogo cuando corresponde."""
         tecnico = super().save(commit=False)
         if commit:
             if tecnico.especialidad:
@@ -79,12 +82,14 @@ class TecnicoCreacionForm(EspecialidadFormMixin, UserCreationForm):
         fields = ('first_name', 'last_name', 'email', 'telefono', 'especialidad')
 
     def __init__(self, *args, **kwargs):
+        """Aplica estilos a los campos del formulario de creación."""
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault('class', 'form-control')
 
     @transaction.atomic
     def save(self, commit=True):
+        """Asigna el rol técnico y marca la cuenta para su primer inicio de sesión."""
         self.instance.rol = RolUsuario.TECNICO
         self.instance.primer_inicio_sesion = True
         return super().save(commit=commit)
@@ -110,6 +115,7 @@ class TecnicoPerfilForm(EspecialidadFormMixin, forms.ModelForm):
         fields = ('especialidad', 'disponible')
 
     def __init__(self, *args, **kwargs):
+        """Inicializa la disponibilidad del técnico al mostrar su perfil."""
         super().__init__(*args, **kwargs)
         if not self.is_bound:
             self.initial['disponible'] = '1' if self.instance.disponible else '0'

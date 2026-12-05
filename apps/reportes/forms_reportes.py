@@ -1,3 +1,5 @@
+"""Formularios de filtros para los reportes administrativos."""
+
 from django import forms
 from django.contrib.auth import get_user_model
 
@@ -21,6 +23,7 @@ class RangoFechasReporteForm(forms.Form):
     )
 
     def clean(self):
+        """Valida que el inicio del rango no sea posterior al final."""
         cleaned_data = super().clean()
         desde = cleaned_data.get('desde')
         hasta = cleaned_data.get('hasta')
@@ -64,6 +67,7 @@ class SolicitudesReporteForm(RangoFechasReporteForm):
     )
 
     def __init__(self, *args, **kwargs):
+        """Carga los clientes con solicitudes, ordenados por correo."""
         super().__init__(*args, **kwargs)
         self.fields['cliente'].queryset = get_user_model().objects.filter(
             solicitudes_alquiler__isnull=False,
@@ -85,6 +89,7 @@ class EntregasReporteForm(RangoFechasReporteForm):
 
 class UnidadReporteChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, unidad):
+        """Identifica la unidad por código, nombre, serie e identificador."""
         return (
             f'{unidad.codigo} · {unidad.nombre} · '
             f'Serie: {unidad.numero_serie} · #{unidad.pk}'
@@ -107,6 +112,7 @@ class MantenimientosReporteForm(RangoFechasReporteForm):
     )
 
     def __init__(self, *args, **kwargs):
+        """Carga las unidades ordenadas por código de maquinaria y serie."""
         super().__init__(*args, **kwargs)
         self.fields['unidad'].queryset = Unidad.objects.select_related(
             'maquinaria'

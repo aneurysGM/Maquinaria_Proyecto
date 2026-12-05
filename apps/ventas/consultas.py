@@ -7,7 +7,10 @@ from .models import PresupuestoAlquiler
 
 
 def presupuestos_con_pago_vencido(*, ahora=None):
-    """Solo existe vencimiento del pago inicial; no se inventa uno para la mora."""
+    """Devuelve presupuestos con pago inicial vencido y saldo pendiente.
+
+    El vencimiento no se aplica a la mora.
+    """
     ahora = ahora or timezone.now()
     limite = ahora - timedelta(days=SolicitudAlquiler.PLAZO_PAGO_DIAS)
     candidatos = PresupuestoAlquiler.objects.filter(

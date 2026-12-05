@@ -16,6 +16,7 @@ class UsuarioPersonalizadoManager(BaseUserManager):
     como identificador único en lugar del username tradicional.
     """
     def create_user(self, email, password=None, **extra_fields):
+        """Crea un usuario con correo normalizado y contrase?a cifrada."""
         if not email:
             raise ValueError('El campo de Correo Electrónico es obligatorio')
         email = self.normalize_email(email)
@@ -25,6 +26,7 @@ class UsuarioPersonalizadoManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
+        """Crea un superusuario y exige los indicadores de personal y superusuario."""
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_active', True)
@@ -93,32 +95,39 @@ class UsuarioPersonalizado(AbstractUser):
         db_table = 'Usuario'
 
     def __str__(self):
+        """Representa al usuario mediante su correo y rol."""
         return f'{self.email} ({self.get_rol_display()})'
 
     @property
     def es_administrador(self):
+        """Indica si el usuario es superusuario o tiene rol de administrador."""
         return self.is_superuser or self.rol == RolUsuario.ADMINISTRADOR
 
     @property
     def es_cliente(self):
+        """Indica si el usuario tiene rol de cliente."""
         return self.rol == RolUsuario.CLIENTE
 
     @property
     def es_tecnico(self):
+        """Indica si el usuario tiene rol de t?cnico."""
         return self.rol == RolUsuario.TECNICO
 
     @property
     def es_tercero(self):
+        """Indica si el usuario tiene rol de tercero."""
         return self.rol == RolUsuario.TERCERO
 
     @property
     def puede_consultar_maquinaria(self):
+        """Comprueba si la cuenta activa tiene un rol que permite consultar maquinaria."""
         return self.is_authenticated and self.is_active and (
             self.es_administrador or self.es_cliente or self.es_tecnico
         )
 
     @property
     def puede_registrar_maquinaria(self):
+        """Comprueba si el usuario puede consultar y administrar maquinaria."""
         return self.puede_consultar_maquinaria and self.es_administrador
 
 
@@ -138,6 +147,7 @@ class DireccionCliente(models.Model):
         verbose_name_plural = 'direcciones de clientes'
 
     def __str__(self):
+        """Representa la direcci?n con su nombre y referencia opcional."""
         texto = f'{self.nombre} · {self.direccion}'
         return f'{texto} · Ref.: {self.referencia}' if self.referencia else texto
 
@@ -160,6 +170,7 @@ class PerfilCliente(models.Model):
         db_table = 'PerfilCliente'
 
     def save(self, *args, **kwargs):
+        """Valida el perfil antes de guardarlo."""
         self.full_clean()
         super().save(*args, **kwargs)
 
@@ -196,6 +207,7 @@ class AutorizacionCliente(models.Model):
         db_table = 'AutorizacionCliente'
 
     def __str__(self):
+        """Identifica las autorizaciones por el correo del usuario."""
         return f'Autorizaciones de {self.usuario.email}'
 
 
@@ -243,6 +255,7 @@ class CodigoRecuperacion(models.Model):
 
     @property
     def vigente(self):
+        """Indica si el c?digo no se ha usado, no expir? y conserva intentos."""
         ahora = timezone.now()
         return (
             self.usado_en is None
@@ -252,7 +265,7 @@ class CodigoRecuperacion(models.Model):
 
 
 def puede_editar_su_perfil(usuario):
-    """Todos los roles con perfil pueden editar su propia cuenta activa."""
+    """Permite editar el perfil a administradores, técnicos y clientes activos."""
     return (
         usuario.is_authenticated and usuario.is_active
         and (usuario.es_administrador or usuario.es_tecnico or usuario.es_cliente)
@@ -260,7 +273,7 @@ def puede_editar_su_perfil(usuario):
 
 
 def cliente_puede(usuario, permiso):
-    """Evalúa si un cliente específico tiene autorizado realizar una acción."""
+    """Concede el permiso al administrador o consulta la autorización del usuario."""
     if not usuario.is_authenticated:
         return False
     if usuario.es_administrador:

@@ -33,6 +33,7 @@ class DireccionEntregaForm(forms.Form):
     )
 
     def __init__(self, *args, cliente, tipo=None, **kwargs):
+        """Inicializa las opciones de direcciones guardadas del cliente y el modo del formulario."""
         super().__init__(*args, **kwargs)
         self.fields['direccion_guardada'].queryset = DireccionCliente.objects.filter(cliente=cliente)
         self.tiene_guardadas = self.fields['direccion_guardada'].queryset.exists()
@@ -49,6 +50,7 @@ class DireccionEntregaForm(forms.Form):
             self.fields['direccion_guardada'].required = True
 
     def clean(self):
+        """Exige un nombre cuando se desea guardar una dirección nueva."""
         datos = super().clean()
         if datos.get('tipo') == 'nueva' and datos.get('guardar') and not datos.get('nombre'):
             self.add_error('nombre', 'Asigna un nombre para guardar la dirección.')
@@ -86,6 +88,7 @@ class SolicitudAlquilerForm(forms.ModelForm):
         }
 
     def clean(self):
+        """Rechaza fechas de inicio anteriores a la fecha local actual."""
         cleaned_data = super().clean()
         fecha_inicio = cleaned_data.get('fecha_inicio')
         cantidad = cleaned_data.get('cantidad')
@@ -108,6 +111,7 @@ class SolicitudAplazarForm(forms.Form):
     )
 
     def clean_fecha_inicio(self):
+        """Valida que la nueva fecha de inicio no esté en el pasado."""
         fecha_inicio = self.cleaned_data['fecha_inicio']
         if fecha_inicio < timezone.localdate():
             raise forms.ValidationError('La nueva fecha de inicio no puede estar en el pasado.')
@@ -147,6 +151,7 @@ class SolicitudFiltroForm(forms.Form):
     )
 
     def clean(self):
+        """Valida el intervalo de fechas y descarta códigos que no coinciden con la búsqueda."""
         datos = super().clean()
         if datos.get('codigo_exacto', '').casefold() != datos.get('q', '').casefold():
             datos['codigo_exacto'] = ''

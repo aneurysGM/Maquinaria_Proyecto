@@ -252,6 +252,7 @@
 <body data-form-autosave-scope="{% if request.user.is_authenticated %}usuario-{{ request.user.pk }}{% else %}visitante{% endif %}">
 
     <div class="mq-app">
+        {# La navegación lateral solo aparece para usuarios autenticados. #}
         {% if request.user.is_authenticated %}
         <aside class="mq-sidebar" id="sidebar">
             <a class="mq-brand" href="{% url 'index' %}">
@@ -271,6 +272,7 @@
 
                 <div class="mq-nav-group">Gestión de Negocio</div>
 
+                {# Cada acceso se muestra según el rol y los permisos disponibles. #}
                 {% if puede_consultar_maquinaria %}
                 <a href="{% url 'inventario:maquinaria_lista' %}" class="mq-nav-link {% if 'maquinaria' in request.resolver_match.url_name %}active{% endif %}">
                     <i class="bi bi-gear-wide-connected" aria-hidden="true"></i>
@@ -374,6 +376,7 @@
                         <span>Ver Sitio Web</span>
                     </a>
 
+                    {# El cierre de sesión se envía por POST con protección CSRF. #}
                     <form method="post" action="{% url 'cuentas:logout' %}">
                         {% csrf_token %}
                         <button class="mq-topbar-btn text-danger" type="submit">
@@ -389,6 +392,7 @@
             </header>
 
             <main class="mq-content{% if not request.user.is_authenticated %} mq-content-public{% endif %}">
+                {# Los mensajes de Django muestran su nivel y permiten cerrarse. #}
                 {% if messages %}
                 <div class="mq-messages" aria-live="polite" aria-atomic="false">
                     {% for message in messages %}
@@ -411,6 +415,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {# Controla el menú móvil y el cierre automático de mensajes. #}
     <script>
         const sidebar = document.getElementById('sidebar');
         const toggle = document.getElementById('sidebarToggle');

@@ -280,6 +280,7 @@
             <p class="mb-4" style="color: rgba(255,255,255,.75); max-width: 560px;">
                 Excavadoras, tractores, gruas y mas. Compara tarifas diarias y reserva en minutos.
             </p>
+            {# La búsqueda conserva la categoría y el orden seleccionados. #}
             <form method="GET" action="{% url 'catalogo' %}" class="mr-search" role="search">
                 {% if request.GET.categoria %}<input type="hidden" name="categoria" value="{{ request.GET.categoria }}">{% endif %}
                 {% if request.GET.orden %}<input type="hidden" name="orden" value="{{ request.GET.orden }}">{% endif %}
@@ -308,6 +309,7 @@
                     </nav>
                 </div>
                 <div class="col-lg-auto pb-2 pb-lg-0">
+                    {# El cambio de orden conserva la búsqueda y la categoría. #}
                     <form method="GET" action="{% url 'catalogo' %}">
                         {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
                         {% if request.GET.categoria %}<input type="hidden" name="categoria" value="{{ request.GET.categoria }}">{% endif %}
@@ -336,6 +338,7 @@
         </div>
 
         <div class="row g-4">
+            {# Presenta los resultados filtrados o una opción para limpiar la búsqueda. #}
             {% for maquina in maquinarias %}
             <div class="col-sm-6 col-lg-4 col-xxl-3">
                 <article class="mr-card">

@@ -189,6 +189,7 @@
     <h1 class="delete-page-title">{% block confirmacion_titulo %}{% endblock %}</h1>
     <p class="delete-page-subtitle">{% block confirmacion_subtitulo %}{% endblock %}</p>
 
+    {# Los bloques permiten describir el registro y las consecuencias de eliminarlo. #}
     <section class="delete-card" aria-labelledby="delete-card-heading">
         <div class="delete-card-head" id="delete-card-heading">
             <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
@@ -203,6 +204,7 @@
             </div>
         </div>
 
+        {# Confirma la eliminación por POST o permite proporcionar una cancelación. #}
         {% block confirmacion_acciones %}
         <form method="post">
             {% csrf_token %}

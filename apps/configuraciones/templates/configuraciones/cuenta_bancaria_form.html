@@ -14,7 +14,7 @@
     </div>
     <section class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
-            <form method="post" data-autosave-reset-initial>
+            {# Edita los datos de transferencia y conserva los valores iniciales para el restablecimiento. #}<form method="post" data-autosave-reset-initial>
                 {% csrf_token %}
                 {% for field in form %}
                 <div class="mb-3">

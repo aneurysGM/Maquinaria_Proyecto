@@ -25,6 +25,7 @@ from apps.cuentas.models import RolUsuario, UsuarioPersonalizado
 
 class CierreMensualTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.administrador = UsuarioPersonalizado.objects.create_user(
             email='admin-cierre@example.com',
             password='test-password',
@@ -71,6 +72,7 @@ class CierreMensualTests(TestCase):
         self.periodo = CierreMensual.objects.get(activo=True)
 
     def crear_pago(self, monto, concepto, creado_en):
+        """Crea un pago con los datos indicados para la prueba."""
         return PagoAlquiler.objects.create(
             presupuesto=self.presupuesto,
             monto=Decimal(monto),
@@ -82,6 +84,7 @@ class CierreMensualTests(TestCase):
         )
 
     def test_ingresos_consulta_pagos_del_periodo_y_refleja_ediciones(self):
+        """Comprueba que los ingresos del período reflejan las ediciones de pagos."""
         self.crear_pago('10.00', 'renta', self.inicio - timedelta(seconds=1))
         renta = self.crear_pago('20.00', 'renta', self.inicio + timedelta(seconds=1))
         self.crear_pago('5.00', 'mora', self.inicio + timedelta(seconds=2))
@@ -94,6 +97,7 @@ class CierreMensualTests(TestCase):
         self.assertEqual(ingresos_periodo_actual(), Decimal('29.00'))
 
     def test_cierre_exporta_periodo_inicia_otro_y_conserva_los_pagos(self):
+        """Comprueba que el cierre exporta el período, abre otro y conserva los pagos."""
         self.crear_pago('20.00', 'renta', self.inicio + timedelta(seconds=1))
         self.crear_pago('5.00', 'mora', self.inicio + timedelta(seconds=2))
         self.crear_pago('30', 'deposito', self.inicio + timedelta(seconds=3))
@@ -115,6 +119,7 @@ class CierreMensualTests(TestCase):
         self.assertEqual(hoja['M4'].value, 25)
 
     def test_dashboard_muestra_ingresos_actuales_y_boton_solo_al_administrador(self):
+        """Comprueba los ingresos actuales y el botón de cierre exclusivo para administradores."""
         self.crear_pago('20.00', 'renta', self.inicio + timedelta(seconds=1))
 
         self.client.force_login(self.administrador)
@@ -129,6 +134,7 @@ class CierreMensualTests(TestCase):
         self.assertNotContains(respuesta, 'Cerrar mes y descargar Excel')
 
     def test_boton_e_historial_estan_dentro_de_ventas_y_presupuestos(self):
+        """Comprueba la ubicación del botón y el historial en ventas y presupuestos."""
         self.client.force_login(self.administrador)
         respuesta = self.client.get(reverse('ventas:presupuesto_lista'))
 
@@ -137,6 +143,7 @@ class CierreMensualTests(TestCase):
         self.assertContains(respuesta, reverse('cierre_mensual:historial'))
 
     def test_historial_mensual_muestra_periodos_y_solo_es_administrativo(self):
+        """Comprueba los períodos del historial y su acceso administrativo."""
         hoy = timezone.localdate()
         self.client.force_login(self.administrador)
         respuesta = self.client.get(reverse('cierre_mensual:historial'))
@@ -155,6 +162,7 @@ class CierreMensualTests(TestCase):
         self.assertEqual(respuesta.status_code, 403)
 
     def test_historial_crea_cuatro_secciones_de_semana_por_mes(self):
+        """Comprueba que cada mes del historial tenga cuatro secciones semanales."""
         self.client.force_login(self.administrador)
         hoy = timezone.localdate()
         respuesta = self.client.get(reverse(
@@ -176,6 +184,7 @@ class CierreMensualTests(TestCase):
             self.assertContains(respuesta, f'Semana {numero}')
 
     def test_detalle_semanal_muestra_todos_los_conceptos_y_datos_del_pago(self):
+        """Comprueba los conceptos y datos de pago del detalle semanal."""
         pago = self.crear_pago('30', 'deposito', timezone.now())
         self.client.force_login(self.administrador)
         hoy = timezone.localtime(pago.creado_en).date()
@@ -192,6 +201,7 @@ class CierreMensualTests(TestCase):
         self.assertContains(respuesta, '30')
 
     def test_solo_administrador_puede_descargar_y_cerrar(self):
+        """Comprueba que solo el administrador pueda descargar y cerrar el período."""
         self.client.force_login(self.cliente)
         respuesta = self.client.post(reverse('cierre_mensual:cerrar_mes'))
         self.assertEqual(respuesta.status_code, 403)
@@ -208,6 +218,7 @@ class CierreMensualTests(TestCase):
         self.assertEqual(CierreMensual.objects.filter(activo=True).count(), 1)
 
     def test_comando_automatico_guarda_excel_y_no_duplica_el_cierre_del_dia(self):
+        """Comprueba que el comando guarda el Excel y evita duplicar el cierre diario."""
         hoy = timezone.localdate()
         inicio_mes_siguiente = (hoy.replace(day=28) + timedelta(days=4)).replace(day=1)
         ultimo_dia = inicio_mes_siguiente - timedelta(days=1)

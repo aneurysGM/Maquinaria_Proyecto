@@ -17,6 +17,7 @@ from .models import SolicitudAlquiler
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class MantenimientoForzadoTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.admin = UsuarioPersonalizado.objects.create_user(
             email='admin-forzado@example.com', password='pass', rol=RolUsuario.ADMINISTRADOR,
         )
@@ -57,6 +58,7 @@ class MantenimientoForzadoTests(TestCase):
         }
 
     def test_confirmacion_cancelacion_y_reembolsos(self):
+        """Comprueba la confirmación, cancelación y reembolsos del alquiler."""
         self.client.force_login(self.admin)
         url = reverse('mantenimiento:mantenimiento_registrar')
         respuesta = self.client.post(url, self.datos)
@@ -96,6 +98,7 @@ class MantenimientoForzadoTests(TestCase):
         self.assertEqual(self.presupuesto.deposito_por_reembolsar, 0)
 
     def test_tecnico_no_puede_forzar_unidad_entregada(self):
+        """Comprueba que el técnico no puede forzar el estado de una unidad entregada."""
         self.solicitud.fecha_salida = timezone.now()
         self.solicitud.entregado_por = self.admin
         self.solicitud.save(update_fields=['fecha_salida', 'entregado_por'])
@@ -108,6 +111,7 @@ class MantenimientoForzadoTests(TestCase):
         self.assertEqual(self.solicitud.estado, 'Aprobada')
 
     def test_tecnico_cancela_todas_las_reservas_vigentes_sin_entregar(self):
+        """Comprueba la cancelación de reservas vigentes sin entregar por mantenimiento."""
         segunda = SolicitudAlquiler.objects.create(
             cliente=self.cliente, unidad=self.unidad, estado='Aprobada',
             fecha_inicio=timezone.localdate() + timedelta(days=30),
@@ -139,6 +143,7 @@ class MantenimientoForzadoTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
 
     def test_reembolso_no_permitido_para_cancelacion_ordinaria(self):
+        """Comprueba que una cancelación ordinaria no permite reembolsos."""
         self.solicitud.estado = 'Cancelada'
         self.solicitud.save(update_fields=['estado'])
         self.client.force_login(self.admin)
@@ -154,6 +159,7 @@ class MantenimientoForzadoTests(TestCase):
 
 class AccionesClienteSolicitudTests(TestCase):
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.cliente = UsuarioPersonalizado.objects.create_user(
             email='cliente-solicitud@example.com',
             password='test-password',
@@ -182,6 +188,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.client.force_login(self.cliente)
 
     def crear_solicitud(self, **campos):
+        """Crea una solicitud de alquiler con los datos indicados para la prueba."""
         hoy = timezone.localdate()
         valores = {
             'cliente': self.cliente,
@@ -193,6 +200,7 @@ class AccionesClienteSolicitudTests(TestCase):
         return SolicitudAlquiler.objects.create(**valores)
 
     def test_lista_administrador_filtra_etapas_y_conserva_los_demas_filtros(self):
+        """Comprueba los filtros por etapa y la conservación de los demás filtros."""
         pendiente = self.crear_solicitud()
         aprobada = self.crear_solicitud(estado='Aprobada')
         en_uso = self.crear_solicitud(
@@ -231,6 +239,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertTrue(respuesta.context['filtros'].errors)
 
     def test_lista_muestra_datos_y_acciones_reales_segun_el_rol(self):
+        """Comprueba los datos y acciones de la lista según el rol."""
         solicitud = self.crear_solicitud()
         presupuesto = PresupuestoAlquiler.objects.create(
             solicitud=solicitud, tarifa_periodo=100, importe_renta=100,
@@ -248,6 +257,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertContains(respuesta, 'Rechazar solicitud')
 
     def responder(self, solicitud, **datos):
+        """Envía una respuesta a la disponibilidad mediante una petición de prueba."""
         return self.client.post(
             reverse(
                 'alquileres:solicitud_responder_disponibilidad',
@@ -257,6 +267,7 @@ class AccionesClienteSolicitudTests(TestCase):
         )
 
     def test_correo_de_confirmacion_usa_el_correo_de_cada_cliente(self):
+        """Comprueba el destinatario del correo de confirmación de cada cliente."""
         segundo_cliente = UsuarioPersonalizado.objects.create_user(
             email='segunda-cliente-solicitud@example.com',
             password='test-password',
@@ -288,6 +299,7 @@ class AccionesClienteSolicitudTests(TestCase):
         )
 
     def test_cliente_elige_fecha_y_se_conserva_duracion_para_revision(self):
+        """Comprueba que la nueva fecha conserva la duración para revisión."""
         solicitud = self.crear_solicitud(
             estado='Aprobada',
             revisado_por=self.administrador,
@@ -315,6 +327,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertFalse(solicitud.aplazada)
 
     def test_cliente_ve_el_selector_de_fecha_y_cancelacion_para_solicitud_impaga(self):
+        """Comprueba las opciones de fecha y cancelación de una solicitud impaga."""
         solicitud = self.crear_solicitud(
             fecha_aviso_disponibilidad=timezone.now(),
             motivo_disponibilidad='La unidad no estará disponible.',
@@ -328,6 +341,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertContains(respuesta, 'Cancelar solicitud')
 
     def test_aplazamiento_no_acepta_una_fecha_que_cruza_reserva_confirmada(self):
+        """Comprueba que el aplazamiento rechaza fechas que cruzan una reserva confirmada."""
         fecha_elegida = timezone.localdate() + timedelta(days=10)
         solicitud = self.crear_solicitud(
             fecha_aviso_disponibilidad=timezone.now(),
@@ -354,6 +368,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertEqual(solicitud.estado, 'Pendiente')
 
     def test_cliente_puede_cancelar_solicitudes_impagas_en_distintos_estados(self):
+        """Comprueba la cancelación de solicitudes impagas en distintos estados."""
         for estado in ('Pendiente', 'Aprobada', 'Rechazada', 'Vencida'):
             with self.subTest(estado=estado):
                 solicitud = self.crear_solicitud(estado=estado)
@@ -364,6 +379,7 @@ class AccionesClienteSolicitudTests(TestCase):
                 self.assertEqual(solicitud.estado, 'Cancelada')
 
     def test_cliente_no_puede_cancelar_solicitud_con_pago_registrado(self):
+        """Comprueba que el cliente no puede cancelar una solicitud con pagos."""
         solicitud = self.crear_solicitud()
         presupuesto = PresupuestoAlquiler.objects.create(
             solicitud=solicitud,
@@ -386,6 +402,7 @@ class AccionesClienteSolicitudTests(TestCase):
         self.assertEqual(solicitud.estado, 'Pendiente')
 
     def test_retorno_tardio_no_inactiva_al_cliente(self):
+        """Comprueba que una devolución tardía no inactiva al cliente."""
         hoy = timezone.localdate()
         self.crear_solicitud(
             estado='Aprobada',
@@ -424,6 +441,7 @@ class AccionesClienteSolicitudTests(TestCase):
 class DireccionEntregaTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        """Crea los datos compartidos por las pruebas de la clase."""
         cls.cliente = UsuarioPersonalizado.objects.create_user(email='direccion@example.com')
         cls.otro = UsuarioPersonalizado.objects.create_user(email='otra-direccion@example.com')
         cls.admin = UsuarioPersonalizado.objects.create_user(
@@ -441,6 +459,7 @@ class DireccionEntregaTests(TestCase):
         cls.unidad = Unidad.objects.create(maquinaria=maquinaria, numero_serie='DIR-SERIE')
 
     def setUp(self):
+        """Prepara los datos necesarios para cada prueba."""
         self.client.force_login(self.cliente)
         self.solicitud = SolicitudAlquiler.objects.create(
             cliente=self.cliente, unidad=self.unidad, estado='Aprobada',
@@ -459,6 +478,7 @@ class DireccionEntregaTests(TestCase):
 
     def pagar(self):
         # Recorre el flujo existente: renta, revisión firmada y depósito final.
+        """Registra los pagos necesarios para la prueba."""
         self.client.force_login(self.admin)
         url = reverse('ventas:pago_registrar', args=[self.presupuesto.pk])
         self.assertEqual(self.client.post(url, {
@@ -474,6 +494,7 @@ class DireccionEntregaTests(TestCase):
         self.client.force_login(self.cliente)
 
     def guardar_direccion(self, cliente=None, **datos):
+        """Guarda una dirección de entrega para la prueba."""
         return DireccionCliente.objects.create(
             cliente=cliente or self.cliente, nombre=datos.get('nombre', 'Obra en San Luis'),
             direccion=datos.get('direccion', self.nueva['direccion']),
@@ -481,6 +502,7 @@ class DireccionEntregaTests(TestCase):
         )
 
     def test_pago_actual_habilita_direccion_en_detalle_lista_y_presupuesto(self):
+        """Comprueba que el pago habilita la dirección en detalle, lista y presupuesto."""
         self.assertNotContains(self.client.get(self.detalle), 'Indicar dirección de entrega')
         self.pagar()
         self.assertEqual(self.solicitud.estado_cliente, 'Pendiente de dirección de entrega')
@@ -492,6 +514,7 @@ class DireccionEntregaTests(TestCase):
                 self.assertContains(respuesta, 'Indicar dirección de entrega')
 
     def test_cliente_vuelve_en_otra_sesion_despues_de_pagar(self):
+        """Comprueba que el cliente puede confirmar la dirección en otra sesión."""
         self.pagar()
         self.client.logout()
         otro_navegador = Client()
@@ -508,6 +531,7 @@ class DireccionEntregaTests(TestCase):
         self.assertTrue(self.solicitud.direccion_entrega_confirmada)
 
     def test_detalle_cliente_muestra_resumen_cronologia_y_oculta_acciones_administrativas(self):
+        """Comprueba el resumen y la cronología visibles al cliente sin acciones administrativas."""
         self.solicitud.comentario = 'Alquiler para la obra del parque'
         self.solicitud.save(update_fields=['comentario'])
         respuesta = self.client.get(self.detalle)
@@ -524,6 +548,7 @@ class DireccionEntregaTests(TestCase):
         self.assertNotContains(respuesta, 'Registrar retorno')
 
     def test_ver_motivo_enlaza_al_detalle_con_motivo_y_control_de_apertura(self):
+        """Comprueba el enlace y control de apertura del motivo de rechazo."""
         self.solicitud.estado = 'Rechazada'
         self.solicitud.motivo_rechazo = 'La unidad requiere una revisión antes de alquilarse.'
         self.solicitud.save(update_fields=['estado', 'motivo_rechazo'])
@@ -539,6 +564,7 @@ class DireccionEntregaTests(TestCase):
         self.assertContains(respuesta, 'Ver fechas disponibles')
 
     def test_detalle_administrador_conserva_acciones_y_cronologia_del_ciclo(self):
+        """Comprueba las acciones y la cronología visibles al administrador."""
         self.client.force_login(self.admin)
         self.solicitud.estado = 'Pendiente'
         self.solicitud.save(update_fields=['estado'])
@@ -575,6 +601,7 @@ class DireccionEntregaTests(TestCase):
                 self.assertNotContains(respuesta, 'Registrar entrega de maquinaria')
 
     def test_sin_guardadas_abre_nueva_y_confirma_sin_guardar_en_libreta(self):
+        """Comprueba que una dirección nueva puede confirmarse sin guardarla en la libreta."""
         self.pagar()
         respuesta = self.client.get(self.url)
         self.assertEqual(respuesta.context['form'].modo, 'nueva')
@@ -589,6 +616,7 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(self.solicitud.estado_cliente, 'Pendiente de entrega')
 
     def test_nueva_se_guarda_con_nombre_solo_para_el_titular(self):
+        """Comprueba que la dirección nueva se guarda con nombre para su titular."""
         self.pagar()
         self.client.post(self.url, {**self.nueva, 'guardar': 'on', 'nombre': ' Obra en San Luis ',
                                     'cliente': self.otro.pk})
@@ -599,6 +627,7 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(self.solicitud.nombre_direccion_entrega, direccion.nombre)
 
     def test_nueva_valida_blancos_longitudes_y_nombre_condicional(self):
+        """Comprueba la validación de campos, longitudes y nombre de la dirección nueva."""
         self.pagar()
         for datos, campo in (({'direccion': '   '}, 'direccion'),
                              ({'direccion': 'a' * 501}, 'direccion'),
@@ -613,6 +642,7 @@ class DireccionEntregaTests(TestCase):
                 self.assertFalse(DireccionCliente.objects.exists())
 
     def test_referencia_es_opcional(self):
+        """Comprueba que la referencia de entrega es opcional."""
         self.pagar()
         self.client.post(self.url, {**self.nueva, 'referencia': ''})
         self.solicitud.refresh_from_db()
@@ -620,6 +650,7 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(self.solicitud.referencia_entrega, '')
 
     def test_guardada_copia_direccion_y_referencia_y_permite_elegir_nueva(self):
+        """Comprueba la copia de dirección y referencia guardadas y la opción de elegir otra."""
         propia = self.guardar_direccion()
         ajena = self.guardar_direccion(self.otro, nombre='Dirección privada de otro')
         self.pagar()
@@ -638,6 +669,7 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(DireccionCliente.objects.filter(cliente=self.cliente).count(), 1)
 
     def test_guardada_ajena_eliminada_o_no_elegida_se_rechaza(self):
+        """Comprueba que se rechazan direcciones ajenas, eliminadas o no seleccionadas."""
         ajena = self.guardar_direccion(self.otro)
         self.pagar()
         for valor in (ajena.pk, 999999, ''):
@@ -647,6 +679,7 @@ class DireccionEntregaTests(TestCase):
             self.assertFalse(self.solicitud.direccion_entrega_confirmada)
 
     def test_editar_y_eliminar_guardada_conserva_snapshot_cliente_y_admin(self):
+        """Comprueba que editar o eliminar la dirección guardada conserva la copia del alquiler."""
         propia = self.guardar_direccion()
         self.pagar()
         self.client.post(self.url, {'tipo': 'guardada', 'direccion_guardada': propia.pk})
@@ -666,6 +699,7 @@ class DireccionEntregaTests(TestCase):
             self.assertNotContains(respuesta, 'Otra dirección')
 
     def test_no_se_confirma_antes_de_completar_renta_y_deposito(self):
+        """Comprueba que la dirección no se confirma antes del pago de renta y depósito."""
         for concepto in (None, 'renta'):
             if concepto:
                 PagoAlquiler.objects.create(presupuesto=self.presupuesto, concepto=concepto, monto=100,
@@ -676,6 +710,7 @@ class DireccionEntregaTests(TestCase):
             self.assertFalse(self.solicitud.direccion_entrega_confirmada)
 
     def test_no_confirma_en_estados_no_aprobados(self):
+        """Comprueba que no se confirma la dirección en estados no aprobados."""
         self.pagar()
         for estado in ('Pendiente', 'Vencida', 'Rechazada', 'Cancelada'):
             SolicitudAlquiler.objects.filter(pk=self.solicitud.pk).update(estado=estado)
@@ -684,6 +719,7 @@ class DireccionEntregaTests(TestCase):
             self.assertFalse(self.solicitud.direccion_entrega_confirmada)
 
     def test_reenvio_no_reemplaza_snapshot_ni_duplica_guardada(self):
+        """Comprueba que el reenvío no modifica la copia ni duplica la dirección guardada."""
         self.pagar()
         datos = {**self.nueva, 'guardar': 'on', 'nombre': 'Obra'}
         self.client.post(self.url, datos)
@@ -693,11 +729,13 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(DireccionCliente.objects.count(), 1)
 
     def test_relee_estado_bajo_bloqueo_antes_de_confirmar(self):
+        """Comprueba que se relee el estado bajo bloqueo antes de confirmar."""
         from .views import bloquear_movimiento
 
         self.pagar()
 
         def cambia_estado(solicitud_id):
+            """Simula un cambio de estado durante la confirmación."""
             SolicitudAlquiler.objects.filter(pk=solicitud_id).update(estado='Cancelada')
             return bloquear_movimiento(solicitud_id)
 
@@ -709,12 +747,14 @@ class DireccionEntregaTests(TestCase):
         self.assertFalse(DireccionCliente.objects.exists())
 
     def test_direccion_eliminada_durante_confirmacion_no_se_copia(self):
+        """Comprueba que no se copia una dirección eliminada durante la confirmación."""
         from .views import bloquear_movimiento
 
         propia = self.guardar_direccion()
         self.pagar()
 
         def elimina_direccion(solicitud_id):
+            """Simula la eliminación de la dirección durante la confirmación."""
             propia.delete()
             return bloquear_movimiento(solicitud_id)
 
@@ -725,6 +765,7 @@ class DireccionEntregaTests(TestCase):
         self.assertFalse(self.solicitud.direccion_entrega_confirmada)
 
     def test_fallo_guardar_snapshot_revierte_tambien_libreta(self):
+        """Comprueba que fallar al guardar la copia también revierte la libreta."""
         self.pagar()
         with patch.object(SolicitudAlquiler, 'save', side_effect=DatabaseError('fallo simulado')):
             respuesta = self.client.post(self.url, {**self.nueva, 'guardar': 'on', 'nombre': 'Obra'})
@@ -734,6 +775,7 @@ class DireccionEntregaTests(TestCase):
         self.assertIsNone(self.solicitud.fecha_direccion_confirmada)
 
     def test_cliente_ajeno_no_accede_ni_confirma_alquiler_o_presupuesto(self):
+        """Comprueba que otro cliente no accede ni confirma el alquiler o presupuesto."""
         self.pagar()
         self.client.force_login(self.otro)
         for url in (self.detalle, self.url,
@@ -743,6 +785,7 @@ class DireccionEntregaTests(TestCase):
         self.assertNotContains(self.client.get(reverse('alquileres:solicitud_lista')), self.detalle)
 
     def test_admin_y_tecnico_no_confirman_por_el_cliente(self):
+        """Comprueba que administrador y técnico no confirman por el cliente."""
         self.pagar()
         for usuario in (self.admin, self.tecnico):
             self.client.force_login(usuario)
@@ -750,6 +793,7 @@ class DireccionEntregaTests(TestCase):
             self.assertEqual(self.client.post(self.url, self.nueva).status_code, 403)
 
     def test_admin_ve_aviso_y_post_directo_no_registra_salida_sin_direccion(self):
+        """Comprueba el aviso y el rechazo de la salida sin dirección confirmada."""
         self.pagar()
         self.client.force_login(self.admin)
         respuesta = self.client.get(self.detalle)
@@ -761,6 +805,7 @@ class DireccionEntregaTests(TestCase):
         self.assertIsNone(self.solicitud.entregado_por)
 
     def test_salida_se_habilita_despues_de_confirmar_direccion(self):
+        """Comprueba que la salida se habilita tras confirmar la dirección."""
         self.pagar()
         self.client.post(self.url, self.nueva)
         self.client.force_login(self.admin)
@@ -771,6 +816,7 @@ class DireccionEntregaTests(TestCase):
         self.assertEqual(self.solicitud.estado_cliente, 'En uso')
 
     def test_anteriores_sin_direccion_mantienen_en_uso_devuelto_y_permiten_retorno(self):
+        """Comprueba los estados y retorno de alquileres anteriores sin dirección."""
         self.pagar()
         self.solicitud.fecha_salida = timezone.now() - timedelta(hours=1)
         self.solicitud.entregado_por = self.admin
@@ -787,6 +833,7 @@ class DireccionEntregaTests(TestCase):
         self.assertContains(self.client.get(self.detalle), 'Dirección no registrada (alquiler anterior).')
 
     def test_pago_anterior_sin_fecha_confirmacion_tambien_pide_direccion(self):
+        """Comprueba que un pago anterior sin fecha de confirmación también exige dirección."""
         self.pagar()
         SolicitudAlquiler.objects.filter(pk=self.solicitud.pk).update(
             fecha_confirmacion=None, fecha_revision=timezone.now() - timedelta(days=10),
@@ -795,6 +842,7 @@ class DireccionEntregaTests(TestCase):
         self.assertRedirects(self.client.post(self.url, self.nueva), self.detalle)
 
     def test_configuraciones_crud_solo_propias_y_borrado_requiere_post(self):
+        """Comprueba la gestión de direcciones propias y que el borrado exige POST."""
         ajena = self.guardar_direccion(self.otro, nombre='Dirección privada')
         lista = reverse('configuraciones:mis_direcciones')
         self.assertContains(self.client.get(reverse('configuraciones:indice')), 'Mis direcciones')
@@ -820,6 +868,7 @@ class DireccionEntregaTests(TestCase):
         self.assertFalse(DireccionCliente.objects.filter(pk=propia.pk).exists())
 
     def test_configuraciones_restringe_roles_y_rechaza_campos_vacios(self):
+        """Comprueba los permisos y la validación de campos de las direcciones."""
         propia = self.guardar_direccion()
         for url in (reverse('configuraciones:direccion_agregar'),
                     reverse('configuraciones:direccion_editar', args=[propia.pk])):
@@ -836,6 +885,7 @@ class DireccionEntregaTests(TestCase):
                 self.assertEqual(self.client.post(url, {}).status_code, 403)
 
     def test_anonimo_se_redirige_y_confirmacion_exige_csrf(self):
+        """Comprueba la redirección de usuarios anónimos y el requisito CSRF."""
         self.client.logout()
         for url in (self.url, self.detalle, reverse('configuraciones:mis_direcciones')):
             self.assertEqual(self.client.get(url).status_code, 302)

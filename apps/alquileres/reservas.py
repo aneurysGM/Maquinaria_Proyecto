@@ -10,6 +10,7 @@ from .models import SolicitudAlquiler
 
 
 def pago_inicial_completo(solicitud):
+    """Indica si se han pagado íntegramente la renta y el depósito iniciales."""
     try:
         presupuesto = solicitud.presupuesto
     except PresupuestoAlquiler.DoesNotExist:
@@ -21,6 +22,7 @@ def pago_inicial_completo(solicitud):
 
 
 def anotar_pagos_iniciales(queryset):
+    """Anota en las solicitudes los importes recibidos por renta y depósito."""
     cero = Value(
         0,
         output_field=PositiveBigIntegerField(),
@@ -44,6 +46,7 @@ def anotar_pagos_iniciales(queryset):
 
 
 def solicitudes_con_pago_inicial_completo(queryset=None):
+    """Filtra solicitudes cuya renta y depósito iniciales están pagados."""
     if queryset is None:
         queryset = SolicitudAlquiler.objects.all()
     return anotar_pagos_iniciales(queryset).filter(
@@ -53,7 +56,7 @@ def solicitudes_con_pago_inicial_completo(queryset=None):
 
 
 def reservas_confirmadas():
-    """Incluye pagos anteriores a la confirmación explícita y entregas históricas."""
+    """Consulta reservas confirmadas, incluidos pagos y entregas históricos."""
     return anotar_pagos_iniciales(
         SolicitudAlquiler.objects.filter(
             estado='Aprobada',
@@ -66,12 +69,14 @@ def reservas_confirmadas():
 
 
 def cruces_confirmados(unidad_id, inicio, fin, *, excluir=None):
+    """Busca reservas confirmadas de la unidad que se solapan con el intervalo."""
     return reservas_confirmadas().filter(
         unidad_id=unidad_id, fecha_inicio__lte=fin, fecha_fin__gte=inicio,
     ).exclude(pk=excluir)
 
 
 def solicitudes_afectadas(solicitud):
+    """Busca solicitudes de la unidad que pueden verse afectadas por una reserva."""
     limite = timezone.now() - timedelta(days=SolicitudAlquiler.PLAZO_PAGO_DIAS)
     return SolicitudAlquiler.objects.filter(
         Q(estado='Pendiente') | Q(estado='Aprobada', fecha_revision__gt=limite)
@@ -84,11 +89,13 @@ def solicitudes_afectadas(solicitud):
 
 
 def periodos_ocupados(unidad_id):
+    """Devuelve los intervalos ocupados de una unidad con fechas en formato ISO."""
     return [dict(inicio=s.fecha_inicio.isoformat(), fin=s.fecha_fin.isoformat())
             for s in reservas_confirmadas().filter(unidad_id=unidad_id).order_by('fecha_inicio')]
 
 
 def puede_aprobar_reserva(solicitud, unidad):
+    """Comprueba disponibilidad y condiciones de la unidad para aprobar la reserva."""
     if not unidad.activo or not unidad.maquinaria.activo:
         return False
     if unidad.estado not in ('Disponible', 'Alquilado'):
@@ -100,6 +107,7 @@ def puede_aprobar_reserva(solicitud, unidad):
 
 
 def liberar_unidad_si_no_reservada(unidad, solicitud_id):
+    """Libera una unidad alquilada si no tiene otra reserva confirmada."""
     if unidad.estado != 'Alquilado':
         return False
 
@@ -113,6 +121,7 @@ def liberar_unidad_si_no_reservada(unidad, solicitud_id):
 
 
 def programar_siguiente_solicitud_aplazada(unidad, fecha_disponible, *, actor=None, request=None):
+    """Programa y avisa la siguiente solicitud aplazada para la unidad disponible."""
     solicitud = SolicitudAlquiler.objects.select_for_update().filter(
         unidad=unidad,
         estado='Pendiente',
@@ -157,6 +166,7 @@ def programar_siguiente_solicitud_aplazada(unidad, fecha_disponible, *, actor=No
 
 
 def expirar_solicitud_si_corresponde(solicitud_id, *, ahora=None):
+    """Vence una solicitud impaga y libera la unidad si no tiene otra reserva."""
     ahora = ahora or timezone.now()
     unidad_id = SolicitudAlquiler.objects.filter(
         pk=solicitud_id,
@@ -188,6 +198,7 @@ def expirar_solicitud_si_corresponde(solicitud_id, *, ahora=None):
 
 
 def expirar_solicitudes_vencidas(*, ahora=None):
+    """Procesa las solicitudes aprobadas con plazo de pago vencido."""
     ahora = ahora or timezone.now()
     limite = ahora - timedelta(days=SolicitudAlquiler.PLAZO_PAGO_DIAS)
     ids = list(SolicitudAlquiler.objects.filter(

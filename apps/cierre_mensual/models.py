@@ -32,4 +32,5 @@ class CierreMensual(models.Model):
         ]
 
     def __str__(self):
+        """Representa el período de cierre para su visualización."""
         return f'Periodo iniciado {self.inicio_periodo:%d/%m/%Y %H:%M}'

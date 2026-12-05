@@ -6,7 +6,7 @@ from apps.inventario.models import Unidad
 
 
 def bloquear_unidad(**filtros):
-    """Debe llamarse dentro de transaction.atomic(), antes de leer disponibilidad.
+    """Bloquea la unidad antes de leer su disponibilidad dentro de transaction.atomic().
 
     SQLite no ofrece SELECT FOR UPDATE. La actualización sin cambio adquiere
     su bloqueo de escritura antes de las lecturas y serializa las decisiones.

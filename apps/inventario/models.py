@@ -6,6 +6,7 @@ from django.utils import timezone
 
 
 def anio_actual():
+    """Devuelve el año actual para los valores predeterminados del modelo."""
     return timezone.now().year
 
 
@@ -23,6 +24,7 @@ class Categoria(models.Model):
         ordering = ('nombre',)
 
     def __str__(self):
+        """Representa la categoría por su nombre."""
         return self.nombre
 
 
@@ -125,6 +127,7 @@ class Maquinaria(models.Model):
         )
 
     def __str__(self):
+        """Identifica la maquinaria por código y nombre."""
         return f'{self.codigo} - {self.nombre}'
 
 class MaquinariaImagen(models.Model):
@@ -252,9 +255,11 @@ class Unidad(models.Model):
         ]
 
     def __str__(self):
+        """Identifica la unidad por código de maquinaria y número de serie."""
         return f'{self.maquinaria.codigo} / Serie: {self.numero_serie}'
 
     def clean(self):
+        """Valida los datos de la unidad, incluida la ubicación al registrarla."""
         super().clean()
         if self._state.adding and not (self.ubicacion_actual or '').strip():
             raise ValidationError({
@@ -270,8 +275,10 @@ class Unidad(models.Model):
     # Propiedades de conveniencia heredadas de la maquinaria base
     @property
     def codigo(self):
+        """Devuelve el código de la maquinaria asociada."""
         return self.maquinaria.codigo
 
     @property
     def nombre(self):
+        """Devuelve el nombre de la maquinaria asociada."""
         return self.maquinaria.nombre

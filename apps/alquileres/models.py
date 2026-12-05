@@ -86,12 +86,14 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def estado_entrega(self):
+        """Devuelve el estado de entrega según las fechas de salida y retorno."""
         if self.fecha_retorno is not None:
             return 'Devuelta'
         return 'Pendiente de devolución' if self.fecha_salida is not None else 'Sin entregar'
 
     @property
     def fecha_limite_pago(self):
+        """Calcula el plazo de pago, limitado por el inicio cuando la solicitud fue aplazada."""
         if self.fecha_revision is None:
             return None
         limite = self.fecha_revision + timedelta(days=self.PLAZO_PAGO_DIAS)
@@ -105,15 +107,18 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def pago_inicial_completo(self):
+        """Indica si se han pagado íntegramente la renta y el depósito iniciales."""
         from .reservas import pago_inicial_completo
         return pago_inicial_completo(self)
 
     @property
     def direccion_entrega_confirmada(self):
+        """Indica si existe una dirección no vacía con fecha de confirmación."""
         return bool(self.fecha_direccion_confirmada and self.direccion_entrega.strip())
 
     @property
     def pendiente_direccion_entrega(self):
+        """Indica si falta confirmar la dirección después del pago y antes de la entrega."""
         return (
             self.estado == 'Aprobada'
             and self.fecha_salida is None
@@ -124,6 +129,7 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def tiene_pagos_registrados(self):
+        """Indica si el presupuesto tiene pagos, o devuelve falso si no existe."""
         try:
             return self.presupuesto.pagos.exists()
         except ObjectDoesNotExist:
@@ -131,6 +137,7 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def puede_cancelar_cliente(self):
+        """Indica si el cliente puede cancelar antes de la entrega y sin pagos."""
         return (
             self.estado in ('Pendiente', 'Aprobada', 'Rechazada', 'Vencida')
             and self.fecha_salida is None
@@ -140,6 +147,7 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def estado_cliente(self):
+        """Determina el estado visible al cliente según revisión, pagos y entrega."""
         if self.estado == 'Cancelada':
             return 'Cancelada'
         if self.estado == 'Rechazada':
@@ -171,6 +179,7 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def dias_atraso_actual(self):
+        """Devuelve los días de atraso registrados o calculados hasta hoy."""
         if not self.fecha_salida:
             return 0
         if self.fecha_retorno:
@@ -179,6 +188,7 @@ class SolicitudAlquiler(models.Model):
 
     @property
     def aviso_vencimiento(self):
+        """Devuelve el aviso de vencimiento aplicable a una unidad entregada."""
         if self.fecha_salida is None or self.fecha_retorno is not None:
             return ''
         dias = (self.fecha_fin - timezone.localdate()).days
@@ -231,4 +241,5 @@ class SolicitudAlquiler(models.Model):
         ]
 
     def __str__(self):
+        """Representa la solicitud mediante su identificador, cliente y unidad."""
         return f'Solicitud #{self.id} - {self.cliente.email} ({self.unidad})'

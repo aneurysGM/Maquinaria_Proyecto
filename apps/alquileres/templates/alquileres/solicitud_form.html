@@ -53,6 +53,7 @@
                     <div class="alert alert-info" role="note">
                         El presupuesto se calcula con las tarifas actuales. Enviar la solicitud no confirma el alquiler; un administrador revisara¡ la disponibilidad.
                     </div>
+                    {# Recoge fechas, plan y cantidad para solicitar el alquiler. #}
                     <form method="post" id="solicitud-alquiler-form" novalidate {% if form.is_bound %}data-preserve-values{% endif %}
                         data-hoy="{{ hoy }}"
                         data-tarifa-diaria="{{ unidad.maquinaria.tarifa_diaria|unlocalize }}"
@@ -74,6 +75,7 @@
 
                         <section class="border rounded-3 p-3 mb-3" aria-label="Calendario de disponibilidad">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                {# Permite recorrer el calendario de fechas disponibles. #}
                                 <button type="button" id="mes-anterior" class="btn btn-sm btn-outline-secondary" aria-label="Mes anterior">&#8592;</button>
                                 <h3 id="calendario-mes" class="h6 mb-0">Fechas disponibles</h3>
                                 <button type="button" id="mes-siguiente" class="btn btn-sm btn-outline-secondary" aria-label="Mes siguiente">&#8594;</button>
@@ -105,6 +107,7 @@
                         </div>
 
                         <section class="rounded-3 border bg-light p-3 mb-4" aria-live="polite">
+                            {# Presenta el presupuesto estimado con los valores seleccionados. #}
                             <h3 class="h6 fw-bold">Presupuesto estimado</h3>
                             <div class="d-flex justify-content-between small mb-1">
                                 <span>Duracion</span><strong id="presupuesto-duracion">-</strong>

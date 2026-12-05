@@ -21,6 +21,7 @@
             <h1 class="h3 fw-bold mb-2">Registrar repuesto</h1>
             <p class="text-secondary">El repuesto se crea sin existencias. Registra una entrada o confirma la recepción de una solicitud para aumentar el stock.</p>
             {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            {# Envía los datos de un repuesto nuevo al catálogo. #}
             <form method="post" action="{% url 'ordenes_trabajo:repuesto_guardar' %}">
                 {% csrf_token %}
                 {% for field in form %}

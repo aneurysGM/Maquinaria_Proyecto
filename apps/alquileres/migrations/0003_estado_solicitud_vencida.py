@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def reservar_solicitudes_activas(apps, schema_editor):
+    """Marca como alquiladas las unidades con solicitudes activas sin salida."""
     SolicitudAlquiler = apps.get_model('alquileres', 'SolicitudAlquiler')
     Unidad = apps.get_model('inventario', 'Unidad')
     unidad_ids = SolicitudAlquiler.objects.filter(

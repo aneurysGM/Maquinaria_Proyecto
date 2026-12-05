@@ -1,6 +1,7 @@
 <div class="modal fade" id="rechazar-solicitud-{{ solicitud.pk }}" tabindex="-1" aria-labelledby="rechazar-titulo-{{ solicitud.pk }}" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow rounded-4">
+            {# Solicita el motivo que verá el cliente al rechazar la solicitud. #}
             <form method="post" action="{% url 'alquileres:solicitud_resolver' solicitud.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="decision" value="Rechazada">

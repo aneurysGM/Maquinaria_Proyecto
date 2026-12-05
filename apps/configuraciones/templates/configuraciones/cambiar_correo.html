@@ -8,7 +8,7 @@
         <div class="card-body p-4 p-lg-5">
             <p>Correo activo: <strong class="text-break">{{ request.user.email }}</strong></p>
             <p class="text-secondary">El cambio se guarda de inmediato. Desde ese momento iniciarás sesión con el correo nuevo y la misma contraseña.</p>
-            <form method="post" novalidate>
+            {# Solicita el correo nuevo y la contrase?a actual; muestra los errores antes de guardar. #}<form method="post" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
                 {% for field in form %}

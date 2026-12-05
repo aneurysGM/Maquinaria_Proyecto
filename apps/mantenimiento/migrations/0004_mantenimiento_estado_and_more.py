@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 def backfill_estado(apps, schema_editor):
+    """Inicializa el estado según la existencia de una fecha de finalización."""
     Mantenimiento = apps.get_model('mantenimiento', 'Mantenimiento')
     base_datos = schema_editor.connection.alias
     Mantenimiento.objects.using(base_datos).filter(

@@ -18,6 +18,7 @@ from .forms import TecnicoCreacionForm, TecnicoPerfilForm
 
 @login_required(login_url='cuentas:login')
 def dashboard(request):
+    """Muestra al técnico sus órdenes y el estado reciente de los equipos."""
     if not request.user.es_tecnico:
         raise PermissionDenied
 
@@ -54,6 +55,7 @@ def dashboard(request):
 
 @login_required(login_url='cuentas:login')
 def lista(request):
+    """Lista las cuentas técnicas para el administrador."""
     if not request.user.es_administrador:
         raise PermissionDenied
 
@@ -67,6 +69,7 @@ def lista(request):
 
 @login_required(login_url='cuentas:login')
 def crear(request):
+    """Presenta y procesa la creación administrativa de un técnico."""
     if not request.user.es_administrador:
         raise PermissionDenied
 
@@ -89,6 +92,7 @@ def crear(request):
 
 @login_required(login_url='cuentas:login')
 def perfil(request, tecnico_id):
+    """Permite al administrador consultar y editar el perfil de un técnico."""
     if not request.user.es_administrador:
         raise PermissionDenied
     tecnico = get_object_or_404(UsuarioPersonalizado, pk=tecnico_id, rol=RolUsuario.TECNICO)
@@ -103,6 +107,7 @@ def perfil(request, tecnico_id):
 @login_required(login_url='cuentas:login')
 @require_POST
 def cambiar_estado(request, tecnico_id):
+    """Cambia el estado de una cuenta técnica con las restricciones aplicables."""
     if not request.user.es_administrador:
         raise PermissionDenied
     with transaction.atomic():
@@ -132,6 +137,7 @@ def cambiar_estado(request, tecnico_id):
 @login_required(login_url='cuentas:login')
 @require_http_methods(['GET', 'POST'])
 def eliminar(request, tecnico_id):
+    """Confirma o procesa la eliminación de una cuenta técnica permitida."""
     if not request.user.es_administrador:
         raise PermissionDenied
     tecnico = get_object_or_404(UsuarioPersonalizado, pk=tecnico_id, rol=RolUsuario.TECNICO)
