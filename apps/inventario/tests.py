@@ -134,6 +134,16 @@ class CamposNumericosTests(TestCase):
             self.assertNotIn('value="0"', str(maquinaria[campo]))
         self.assertNotIn('value="0"', str(pago['monto']))
 
+    def test_anio_fabricacion_se_muestra_y_valida_sin_separador_de_miles(self):
+        """Comprueba que el año se muestra como entero simple de cuatro dígitos."""
+        formulario = MaquinariaIntegralForm(initial={'anio_fabricacion': 2025})
+        campo_renderizado = str(formulario['anio_fabricacion'])
+
+        self.assertIn('value="2025"', campo_renderizado)
+        self.assertNotIn('data-integer-input', campo_renderizado)
+        with self.assertRaises(ValidationError):
+            formulario.fields['anio_fabricacion'].clean('2,025')
+
     def test_pago_permite_monto_vacio_y_lo_convierte_en_cero(self):
         """Comprueba que un monto de pago vacío se convierte en cero."""
         formulario = PagoAlquilerForm(data={

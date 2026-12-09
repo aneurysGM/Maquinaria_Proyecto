@@ -135,12 +135,18 @@ class MaquinariaIntegralForm(forms.ModelForm):
         required=False,
         widget=forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
     )
-    anio_fabricacion = GroupedIntegerField(
+    anio_fabricacion = forms.IntegerField(
         label='Año de fabricación',
         required=False,
-        empty_value=None,
         min_value=1,
-        widget=GroupedIntegerWidget(attrs={'class': 'form-control', 'min': '1'}),
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]*',
+            'autocomplete': 'off',
+            'minlength': '4',
+            'maxlength': '4',
+        }),
     )
     ubicacion_actual = forms.CharField(label='Ubicación actual', max_length=200, widget=forms.TextInput(attrs={'class': 'form-control'}))
 
